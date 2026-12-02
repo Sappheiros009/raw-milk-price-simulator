@@ -212,7 +212,9 @@
     var el = secOf(sub); if (!el) return;
     setLnbActive(sub);
     spyHold = Date.now() + 900;
-    el.scrollIntoView({ behavior: smooth === false ? 'auto' : 'smooth', block: 'start' });
+    // 흘러가는 스크롤 대신 곧바로 이동하고(이전 화면이 지나가 보이지 않게), 도착한 구간만 살짝 떠오르며 나타난다
+    el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    el.classList.remove('arrive'); void el.offsetWidth; el.classList.add('arrive');
   }
   // 내용은 가운데 영역(.main) 안에서 스크롤되므로 그 영역과 창을 함께 맨 위로 올린다
   function toTop() {

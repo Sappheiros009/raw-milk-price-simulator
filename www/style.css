@@ -888,3 +888,52 @@ body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: b
   background: var(--brand-800) !important; color: #FFFFFF !important; font-weight: 700;
   box-shadow: none !important; border-radius: var(--r-sm); transform: none; }
 [data-theme="dark"] .lnb-item.active, [data-theme="dark"] .lnb-item.active:hover { background: #2E7D5B !important; color: #FFFFFF !important; }
+
+/* =====================================================================
+   화면 전환: 틀 먼저, 값은 나중에
+   - 목록으로 이동하면 곧바로 그 구간으로 가고, 구간이 살짝 떠오르며 나타난다 (www/app.js)
+   - 그래프, 표, 숫자 자리는 아직 값이 없거나 0.2초 넘게 계산 중이면 이전 값을 가리고 회색 틀(스켈레톤)을 보여 준다.
+     0.2초 안에 끝나는 짧은 계산(슬라이더 조작 등)에는 틀을 띄우지 않아 깜빡이지 않는다.
+   ===================================================================== */
+.subpage-section.arrive { animation: rise-in var(--t-3) var(--ease); }
+
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes skel-in { from { opacity: 0; } to { opacity: 1; } }
+:root { --skel-a: #ECEFEC; --skel-b: #F6F8F6; }
+[data-theme="dark"] { --skel-a: #222B27; --skel-b: #2B3531; }
+
+/* 그래프와 표 출력 칸 */
+.shiny-plot-output, .shiny-html-output, .tbl-wrap { position: relative; }
+.shiny-plot-output.recalculating, .shiny-html-output.recalculating, .shiny-text-output.recalculating { opacity: 1 !important; }
+.shiny-plot-output.recalculating::after, .shiny-html-output.recalculating:not(:empty)::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%) 0 0 / 300% 100%;
+  opacity: 0; animation: skel-in var(--t-2) var(--ease) 200ms forwards, skel-shimmer 1.2s linear 200ms infinite; }
+/* 아직 한 번도 그려지지 않은 그래프 자리 */
+.shiny-plot-output:not(:has(img)) {
+  border-radius: var(--r-sm); background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%) 0 0 / 300% 100%;
+  animation: skel-shimmer 1.2s linear infinite; }
+/* 숫자 자리(지표 카드 등): 값이 오기 전이나 오래 계산 중이면 짧은 회색 막대 */
+.kpi-value .shiny-text-output:empty {
+  display: inline-block; min-width: 6.5em; height: 0.9em; vertical-align: middle; border-radius: 6px; color: transparent;
+  background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%) 0 0 / 300% 100%;
+  animation: skel-shimmer 1.2s linear infinite; }
+/* 움직임 줄이기 설정에서는 반짝임 없이 회색 틀만 */
+@media (prefers-reduced-motion: reduce) {
+  .shiny-plot-output.recalculating::after, .shiny-plot-output:not(:has(img)), .kpi-value .shiny-text-output:empty { animation: none !important; opacity: 1; }
+}
+/* 글과 표가 들어갈 칸: 값이 오기 전에는 내용 높이만큼 회색 틀 */
+.card-body .shiny-html-output:empty, .callout .shiny-html-output:empty {
+  display: block; min-height: 140px; border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%) 0 0 / 300% 100%;
+  animation: skel-shimmer 1.2s linear infinite; }
+.callout .shiny-html-output:empty { min-height: 72px; }
+/* 머리 제목과 조건 줄: 글자 대신 막대 */
+.hero-title .shiny-html-output:empty, .page-head .hero-cond .shiny-html-output:empty, .hero-cond .shiny-html-output:empty,
+.hero-sub .shiny-html-output:empty, .card-lead .shiny-html-output:empty {
+  display: inline-block; vertical-align: middle; border-radius: 8px;
+  background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 50%, var(--skel-a) 75%) 0 0 / 300% 100%;
+  animation: skel-shimmer 1.2s linear infinite; }
+.hero-title .shiny-html-output:empty { width: min(560px, 80%); height: 2.4em; }
+.hero-cond .shiny-html-output:empty { width: min(520px, 90%); height: 30px; border-radius: var(--r-pill); }
+.hero-sub .shiny-html-output:empty, .card-lead .shiny-html-output:empty { width: min(420px, 70%); height: 1em; }
