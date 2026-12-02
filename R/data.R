@@ -29,8 +29,8 @@ ELAST_PRESET <- list(
 )
 ELAST_DEFAULT <- list(Sa = sa_default(), sigma = research_num("3-4"))
 
-HOUSEHOLD <- data.frame(group = c("소득 1분위", "소득 5분위"),
-                        budget_share = research_num(c("3-5", "3-5-q5")))
+HOUSEHOLD <- data.frame(group = paste0("소득 ", 1:5, "분위"),
+                        budget_share = research_num(c("3-5", "3-5-q2", "3-5-q3", "3-5-q4", "3-5-q5")))
 
 # ---- 정책 설명 (Part 1) ---------------------------------------------
 # icon: fontawesome 아이콘 이름
@@ -144,12 +144,14 @@ ASSUMPTION_GROUPS <- list(
          c("구매자", "유가공업체", "Buyers", "Dairy processors"),
          c("시장 형태", "국내 폐쇄 시장", "Market type", "Closed domestic market"),
          c("곡선 형태", "기준점 근방에서 선형", "Curves", "Linear near the base point"),
-         c("수량 환산", "원유 1톤 ≈ 1,000L", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L")),
+         c("수량 환산", "원유 1톤 ≈ 1,000L (실제 밀도로는 약 970L)", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L (about 970 L at actual density)")),
        points = list(
          c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하고, 2013년 원유와 시유 교역은 국내 생산의 1% 미만이었습니다. 관세보다 저장성이 수입을 막으므로 원유 시장은 폐쇄 시장으로 봅니다.",
            "Raw milk must be processed within about 48 hours even when chilled, and trade in raw and fluid milk was under 1% of domestic output in 2013. Perishability rather than tariffs keeps imports out, so the raw milk market is treated as closed."),
          c("다만 치즈와 분유 수입은 늘고 있어(치즈 2013년 85.1천 톤 → 2015년 111.5천 톤) 가공용 원유 수요를 줄이는 압력은 모형 밖에 있습니다.",
-           "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."))),
+           "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."),
+         c("원유 밀도는 약 1.03kg/L라서 1톤은 실제로 약 970L입니다. 1톤을 1,000L로 환산하므로 앱의 금액(억 원)은 약 3% 크게 나옵니다. 모든 금액이 같은 비율로 커지므로 이해관계자 간 비교와 이전효율은 바뀌지 않습니다.",
+           "Raw milk weighs about 1.03 kg/L, so a tonne is about 970 L. Converting a tonne as 1,000 L makes money amounts (₩) about 3% too large. All amounts scale by the same ratio, so comparisons between stakeholders and transfer efficiency do not change."))),
   list(title = c("기준연도와 가격", "Base year and prices"),
        kv = list(
          c("기준연도", "2013년 (연동제 첫 적용)", "Base year", "2013 (first year of the scheme)"),

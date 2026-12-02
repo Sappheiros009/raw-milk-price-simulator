@@ -1302,21 +1302,24 @@ server <- function(input, output, session) {
     r <- res(); h <- r$household; lg <- lang()
     burden <- h$income_pct
     mx <- max(burden, 1e-12, na.rm = TRUE)
-    lab <- tr(c("저소득 가구", "고소득 가구"), c("Low-income", "High-income"))
-    grp <- if (lg == "en") HOUSEHOLD_GROUP_EN else h$group
+    n <- nrow(h)
+    # 이름은 분위, 보조 줄은 소득 위치. 양 끝 분위만 저소득, 고소득으로 부른다
+    lab <- if (lg == "en") HOUSEHOLD_GROUP_EN else h$group
+    pos <- tr(c("하위 20% (저소득)", "하위 20-40%", "중간 20%", "상위 20-40%", "상위 20% (고소득)"),
+              c("Bottom 20% (low income)", "20-40%", "Middle 20%", "Top 20-40%", "Top 20% (high income)"))
     rows <- lapply(seq_len(nrow(h)), function(i)
       div(class = "hrow",
           span(class = "hrow-icon", art("house", 36)),
-          div(div(class = "hrow-name", lab[i]), div(class = "hrow-sub", grp[i])),
+          div(div(class = "hrow-name", lab[i]), div(class = "hrow-sub", pos[i])),
           div(div(class = "hrow-val", paste0("+", pct(burden[i], 3))),
               div(class = "hrow-sub text-end", tr("소비지출 대비", "of spending"))),
           div(div(class = "hbar", div(style = sprintf("width:%.0f%%", burden[i] / mx * 100))),
               div(class = "hbar-cap", paste0(tr("유제품·알 지출 비중 ", "Dairy & egg budget share "), pct(h$budget_share[i] * 100, 2))))))
-    ratio <- if (burden[2] > 0) burden[1] / burden[2] else NA
+    ratio <- if (burden[n] > 0) burden[1] / burden[n] else NA
     tagList(div(class = "hrows", rows),
             div(class = "note-bar", HTML(if (lg == "en")
-              paste0("Relative to spending, the low-income burden is ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "×</b>"), " the high-income burden.")
-              else paste0("소비지출 대비 부담률은 저소득층이 고소득층의 ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "배</b>"), "입니다.")),
+              paste0("Relative to spending, the burden on the bottom quintile is ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "×</b>"), " that on the top quintile, and it falls as income rises.")
+              else paste0("소비지출 대비 부담률은 소득이 높을수록 낮아지며, 1분위가 5분위의 ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "배</b>"), "입니다.")),
               kv_inline(list(c("소매가 상승 가정", paste0(sgn(r$retail_pct, 1), "%"), "Assumed retail rise", paste0(sgn(r$retail_pct, 1), "%")),
                              c("계산 방식", "전가율만 사용 (단기와 장기 결과 동일)", "Method", "Pass-through only (same in short and long run)"),
                              c("가계자료", "KOSIS 2013, 유제품·알", "Household data", "KOSIS 2013, dairy & eggs")), lg = lg)))

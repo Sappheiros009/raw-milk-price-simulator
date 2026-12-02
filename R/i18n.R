@@ -23,7 +23,7 @@ SCENARIOS_EN <- data.frame(
 
 TREND_EVENTS_EN <- c("Scheme (Aug 2013)", "Reform (Aug 2017)", "Use-based (Jan 2023)")
 
-HOUSEHOLD_GROUP_EN <- c("Income quintile 1", "Income quintile 5")
+HOUSEHOLD_GROUP_EN <- paste("Income quintile", 1:5)
 
 PAYER_EN <- c(gov = "Government", proc = "Processors")
 
