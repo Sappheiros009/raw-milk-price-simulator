@@ -8,7 +8,8 @@ ELAST_PRESET <- cfg$ELAST_PRESET
 ELAST_DEFAULT <- cfg$ELAST_DEFAULT
 req <- list(REQUEST_METHOD = "GET", PATH_INFO = "/", SCRIPT_NAME = "", HTTP_HOST = "localhost", QUERY_STRING = "")
 page <- app$httpHandler(req)
-stopifnot(page$status == 200L, grepl('data-value="reality"', page$content, fixed = TRUE))
+# 서브 항목은 탭 안에 이어 붙인 구간(id="sec-탭-값")이다. '실제 시장 대조' 구간이 있는지 확인한다.
+stopifnot(page$status == 200L, grepl('id="sec-welfare-reality"', page$content, fixed = TRUE))
 outputs <- c(paste0("cond_", c("result", "sd", "whatif", "elast", "stake", "srlr", "sens", "hh")),
              "scenario_meta", "preset_state", "price_big", "eta_farm_txt", "hero_title", "hero_sub",
              paste0("vb_", c("ps", "cs", "g", "dw")), paste0("vb_", c("ps", "cs", "g", "dw"), "_title"),
