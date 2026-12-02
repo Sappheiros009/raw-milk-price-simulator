@@ -217,7 +217,7 @@ page_foot <- function() tags$footer(class = "site-foot",
                      L(s[2], s[3]))))))),
   div(class = "sf-bottom",
       span(class = "sf-team", L("식품가격분석론 (LESE412) · Group 4 · 정진욱, 최재령, 이수현, 배현민",
-                                "Food Price Analysis (LESE412) · Group 4 · 정진욱, 최재령, 이수현, 배현민")),
+                                "Food Price Analysis (LESE412) · Group 4 · JINUK JUNG, JAERYEONG CHOI, SUHYEON LEE, HYEONMIN BAE")),
       span(class = "sf-data", L("자료: 낙농진흥회 낙농통계광장 원유생산통계, 원유수취가격 (2013-2025년, 2026년 11월 19일 조회) · 기준연도 2013년",
                                 "Data: Korea Dairy Committee raw milk production and farm-gate prices (2013-2025, retrieved 19 Nov 2026) · Base year 2013"))))
 
