@@ -76,7 +76,8 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, [tabindex]:focus-visi
 .navbar .nav-link { transition: box-shadow .15s ease, color .15s ease; }
 /* 평소: 현재 탭에 민트 밑줄. 탭 위에 마우스가 있는 동안: 마우스를 올린 탭에만 민트 밑줄과 밝은 배경을 주고,
    현재 탭 표시는 잠시 숨긴다 (두 탭이 동시에 밝아 보이지 않도록) */
-.navbar .nav-link.active { color: #FFFFFF !important; font-weight: 700; box-shadow: inset 0 -3px 0 var(--brand-200); }
+/* 현재 탭: 밑줄 없이 굵은 글자로만 표시. 밑줄은 마우스를 올린 탭에만 */
+.navbar .nav-link.active { color: #FFFFFF !important; font-weight: 700; box-shadow: none; }
 .navbar:has(.nav-item.has-mega:hover) .nav-item:not(:hover) > .nav-link.active,
 .navbar:has(.mega-col:hover) .nav-link.active { box-shadow: none; }
 .navbar .nav-item:hover > .nav-link, .navbar .nav-link:focus-visible { color: #FFFFFF !important; box-shadow: inset 0 -3px 0 var(--brand-200); }
@@ -145,15 +146,17 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, [tabindex]:focus-visi
   box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: background-color .15s, color .15s; }
 .bslib-sidebar-layout > .collapse-toggle:hover { background: var(--brand-50); color: var(--brand-900); border-color: var(--brand-600); }
 /* 화살표는 숨기되 display:none으로 없애지 않는다: bslib가 이 아이콘의 회전 애니메이션이 끝나는 것을 보고 열림 상태를 갱신한다 */
-.bslib-sidebar-layout > .collapse-toggle > .collapse-icon { position: absolute; opacity: 0; pointer-events: none; }
+/* 화살표는 어떤 상태(마우스 올림 포함)에서도 보이지 않게 한다. 지우지는 않는다: bslib가 이 아이콘의 애니메이션 종료로 열림 상태를 갱신한다 */
+.bslib-sidebar-layout > .collapse-toggle > .collapse-icon,
+.bslib-sidebar-layout > .collapse-toggle:hover > .collapse-icon { position: absolute; opacity: 0 !important; visibility: hidden; pointer-events: none; }
 .bslib-sidebar-layout > .collapse-toggle::before { content: ""; flex: none; width: 18px; height: 14px;
   background: linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat,
               linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
               linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat; }
 /* 닫힌 상태: 아이콘 옆에 '설정' 글자를 붙여 무엇을 여는 버튼인지 알린다 */
-.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle { width: auto; padding: 0 var(--sp-3); white-space: nowrap;
+.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle { width: 40px; padding: 0; white-space: nowrap;
   left: var(--sp-3) !important; right: auto !important; }
-.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle::after { content: "설정"; font-size: var(--fs-sm); font-weight: 700; }
+.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle::after { content: none; }
 /* 열린 상태에서 제목이 버튼 밑으로 들어가지 않게 */
 .side-head { padding-right: 44px; }
 
@@ -696,3 +699,7 @@ body[data-tab="method"] .bslib-sidebar-layout > .collapse-toggle { display: none
 .slider-note .kv-inline { font-size: var(--fs-xs); gap: 2px var(--sp-4); }
 .note-title { font-weight: 700; color: var(--ink); margin-bottom: var(--sp-1); }
 .note-bar .note-sub { margin-top: var(--sp-2); }
+
+/* 왼쪽 메뉴 앞 여백 줄이기: 가운데 영역의 왼쪽 안쪽 여백을 줄이고 메뉴 항목 여백도 맞춘다 */
+.bslib-sidebar-layout > .main { padding-left: var(--sp-4) !important; }
+.tab-shell { gap: var(--sp-5); }

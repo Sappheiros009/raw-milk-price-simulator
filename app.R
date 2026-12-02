@@ -586,7 +586,7 @@ ui <- function(request) {
               div(class = "al-bar", span())))
     ),
     sidebar = sidebar(
-      id = "settings", position = "right", width = 320, open = list(desktop = "open", mobile = "closed"),
+      id = "settings", position = "right", width = 320, open = "closed",
       class = "settings-panel",
       CONTROLS_UI
     ),
@@ -731,8 +731,8 @@ server <- function(input, output, session) {
       easyClose = TRUE))
   })
   observeEvent(input$to_method, { nav_select("nav", "method"); nav_select("sub_method", "valid") })
-  # 설정 패널은 계산 결과를 보는 탭(시뮬레이터, 후생 결과)에서만 연다
-  observeEvent(input$nav, toggle_sidebar("settings", open = input$nav %in% c("sim", "welfare")), ignoreInit = TRUE)
+  # 설정 패널: 처음엔 접혀 있고 ≡ 단추로 연다. 설정을 쓰지 않는 탭으로 가면 닫는다
+  observeEvent(input$nav, if (!input$nav %in% c("sim", "welfare")) toggle_sidebar("settings", open = FALSE), ignoreInit = TRUE)
 
   observeEvent(input$scenario, {
     s <- SCENARIOS[SCENARIOS$id == input$scenario, ]
