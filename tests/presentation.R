@@ -7,10 +7,11 @@ required <- c(paste0("1-", 1:6), paste0("2-", 1:7), paste0("3-", 1:5))
 stopifnot(all(required %in% RESEARCH$id), nrow(RESEARCH) == sum(table(RESEARCH$status)),
           abs(market_observations()[1] - 5.8) < 0.1,
           isTRUE(all.equal(market_observations()[2], 139.9)),
-          is.na(market_observations()[3]))
-stopifnot(length(elasticity_grid("SR")) == 3L,
-          elasticity_grid("SR")[2] == ELAST_PRESET$SR$eps_s,
-          elasticity_grid("LR")[2] == ELAST_PRESET$LR$eps_s)
+          abs(market_observations()[3] - 100 * (2520 / 2300 - 1)) < 1e-9)   # 서울우유 1L 2,300 -> 2,520원
+# 민감도 행: 단기 기본, 비교 추정치(송주호 외 2005), 장기 기본. 기간과 관계없이 같은 행
+stopifnot(length(elasticity_grid("SR")) == 3L, identical(elasticity_grid("SR"), elasticity_grid("LR")),
+          all(c(ELAST_PRESET$SR$eps_s, ELAST_PRESET$LR$eps_s) %in% elasticity_grid("SR")),
+          ELAST_DEFAULT$Sa == 0.43, ELAST_PRESET$SR$eta_r == -0.49)
 
 scenario <- function(price, run, payer) {
   e <- ELAST_PRESET[[run]]

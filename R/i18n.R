@@ -6,13 +6,13 @@
 # =====================================================================
 
 STATUS_EN <- c("확인 완료" = "Verified", "확인 필요" = "To verify", "임시 값" = "Placeholder",
-               "가상" = "Hypothetical", "-" = "-")
+               "가정" = "Assumption", "가상" = "Hypothetical", "-" = "-")
 
-POLICY_SOURCE_EN <- "Background and provisional formula reference (original formula not verified): the government policy blog (Korea Policy Briefing, blog.naver.com/hellopolicy/220156198742); scale and change come from Korea Dairy Committee dairy statistics."
+POLICY_SOURCE_EN <- "Goal and formula: KREI (2013), livestock distribution study (year 3 of 4), pp. 21-27; MAFRA (2013) dairy industry plan. Background: Yonhap and Hankyoreh (August 2011). Base price history: team table (KDC data cross-checked with press reports). Use-based pricing: MAFRA press releases (2022-07-10, 2024-05-30). Farm-gate prices and use: Korea Dairy Committee."
 
 VALUE_CHAIN_EN <- data.frame(
   step = c("Dairy farms", "Collection", "Processors", "Retail & consumers"),
-  note = c("Raw milk sellers (quota holders)", "Korea Dairy Committee, co-ops", "Raw milk buyers", "Pass-through only")
+  note = c("Raw milk sellers (quota holders)", "Korea Dairy Committee, co-ops, processors", "Raw milk buyers", "Pass-through only")
 )
 
 SCENARIOS_EN <- data.frame(
@@ -21,7 +21,7 @@ SCENARIOS_EN <- data.frame(
   source = c("-", "KDC farm-gate price", "KDC farm-gate price", "Hypothetical scenario", "Hypothetical scenario")
 )
 
-TREND_EVENTS_EN <- c("Scheme starts (Aug 2013)", "Pricing reform (to verify)")
+TREND_EVENTS_EN <- c("Scheme (Aug 2013)", "Reform (Aug 2017)", "Use-based (Jan 2023)")
 
 HOUSEHOLD_GROUP_EN <- c("Income quintile 1", "Income quintile 5")
 

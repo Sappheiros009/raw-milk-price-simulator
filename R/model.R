@@ -53,7 +53,7 @@ welfare_polygons <- function(P0, Q0, Ps, Qd, Qs, Pv) {
 #   Pv            잉여 원유 처분가치 (원/L, 원유 환산)
 #   payer         잉여 처리 비용 부담: "gov" 정부 / "proc" 유업체 의무 매입
 #   Sa            소매가 중 원유 몫
-#   household     data.frame(group, budget_share)
+#   household     data.frame(group, budget_share)   (원 단위 소매가·소비지출은 과제 요구가 아니라서 쓰지 않는다)
 #   unit          금액 나눗수 (기본 100 → 억 원). 검증 예제는 1.
 # =====================================================================
 simulate <- function(inp) {
@@ -94,7 +94,7 @@ simulate <- function(inp) {
   retail_pct <- inp$Sa * farm_pct
   hh <- inp$household
   hh$pct <- retail_pct
-  hh$income_pct  <- hh$budget_share * retail_pct          # 소비지출 대비 실질부담 (%)
+  hh$income_pct  <- hh$budget_share * retail_pct          # 소비지출 대비 부담률 (%) ≈ 유제품·알 지출 비중 × 소매가 변화율
 
   list(
     P0 = P0, Q0 = Q0, Ps = Ps, Pd = Ps, dp = dp, binding = binding,

@@ -5,10 +5,18 @@
    3) 파라미터 숫자 칸 ↔ 슬라이더 동기화
    4) 상단 아이콘·제목을 누르면 홈(시뮬레이터)으로
    5) 사이드바 여닫기 버튼 이름
+   9) 다크 모드 (상단 달·해 단추)
+   10) 언어 펼침 메뉴 (지구본 + 한국어 + 아래 화살표)
+   11) 검색 창 (돋보기 단추, 단축키 / 또는 Ctrl+K)
    ===================================================================== */
 (function () {
-  var TITLE = { ko: '원유가격 정책 시뮬레이터', en: 'Raw Milk Price Policy Simulator' };
+  var TITLE = { ko: 'Raw milk simulator', en: 'Raw milk simulator' };
   var SIDEBAR = { ko: ['설정 메뉴 닫기', '설정 메뉴 열기'], en: ['Close settings', 'Open settings'] };
+  var TOOLS = {
+    ko: { search: '검색', lang: '언어 선택', dark: '다크 모드로 전환', light: '라이트 모드로 전환', none: '찾는 항목이 없습니다', page: '페이지', term: '용어' },
+    en: { search: 'Search', lang: 'Choose language', dark: 'Switch to dark mode', light: 'Switch to light mode', none: 'No matches', page: 'Page', term: 'Term' }
+  };
+  var LANG_NAME = { ko: '한국어', en: 'English' };
   var lang = 'ko';
 
   /* ---- 1) 언어 ---- */
@@ -24,6 +32,158 @@
       if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
     });
     labelToggle();
+    labelTools();
+  }
+
+  /* ---- 상단 도구 단추 이름 (언어에 맞게) ---- */
+  function labelTools() {
+    var t = TOOLS[lang];
+    var cur = document.querySelector('.lang-cur'); if (cur) cur.textContent = LANG_NAME[lang];
+    document.querySelectorAll('.lang-opt').forEach(function (o) { o.setAttribute('aria-checked', o.getAttribute('data-lang') === lang ? 'true' : 'false'); });
+    var s = document.getElementById('btn-search'); if (s) { s.setAttribute('aria-label', t.search); s.title = t.search + ' (/)'; }
+    var lb = document.getElementById('btn-lang'); if (lb) lb.setAttribute('aria-label', t.lang);
+    var q = document.querySelector('.sd-input'); if (q) q.placeholder = q.getAttribute('data-ph-' + lang) || q.placeholder;
+    labelTheme();
+  }
+
+  /* ---- 9) 다크 모드 ----
+     <html data-theme>와 Bootstrap의 data-bs-theme을 함께 바꾸고, 서버에는 그래프 색을 위해 theme_mode를 보낸다.
+     첫 테마는 app.R의 THEME_BOOT가 화면을 그리기 전에 정한다. */
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function labelTheme() {
+    var b = document.getElementById('btn-theme'); if (!b) return;
+    var dk = currentTheme() === 'dark', lab = TOOLS[lang][dk ? 'light' : 'dark'];
+    b.setAttribute('aria-pressed', dk ? 'true' : 'false'); b.setAttribute('aria-label', lab); b.title = lab;
+  }
+  function sendTheme() { if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue('theme_mode', currentTheme()); }
+  function applyTheme(t, persist) {
+    t = (t === 'dark') ? 'dark' : 'light';
+    var h = document.documentElement;
+    h.setAttribute('data-theme', t); h.setAttribute('data-bs-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'dark' ? '#161D1A' : '#FFFFFF');
+    if (persist) { try { localStorage.setItem('rms-theme', t); } catch (e) { /* 저장이 막힌 브라우저는 이번 화면에만 적용 */ } }
+    labelTheme(); sendTheme();
+  }
+  function initTheme() {
+    var b = document.getElementById('btn-theme'); if (!b) return;
+    b.addEventListener('click', function () { applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true); });
+    labelTheme();
+  }
+
+  /* ---- 10) 언어 펼침 메뉴 ----
+     보이는 단추는 메뉴이고, 실제 값은 숨긴 Shiny 라디오 입력(lang)에 넣는다 (설정 링크 복원 유지) */
+  function setLang(l) {
+    var r = document.querySelector('input[name="lang"][value="' + l + '"]');
+    if (r && !r.checked) { r.checked = true; if (window.jQuery) jQuery(r).trigger('change'); }
+    applyLang(l);
+  }
+  function initLangMenu() {
+    var btn = document.getElementById('btn-lang'), pop = document.querySelector('.lang-pop');
+    if (!btn || !pop) return;
+    var opts = function () { return [].slice.call(pop.querySelectorAll('.lang-opt')); };
+    var close = function (focusBtn) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focusBtn) btn.focus(); };
+    var open = function () {
+      pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      var cur = pop.querySelector('.lang-opt[aria-checked="true"]') || opts()[0]; if (cur) cur.focus();
+    };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); if (pop.hidden) open(); else close(false); });
+    btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
+    pop.addEventListener('click', function (e) {
+      var o = e.target.closest('.lang-opt'); if (!o) return;
+      setLang(o.getAttribute('data-lang')); close(true);
+    });
+    pop.addEventListener('keydown', function (e) {
+      var list = opts(), i = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'Tab') close(false);
+    });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.lang-menu')) close(false); });
+  }
+
+  /* ---- 11) 검색 창 ----
+     목록은 app.R이 만든 #search-index(JSON). 페이지 이름, 용어, 찾을 낱말을 공백 없이 소문자로 맞춰 비교한다. */
+  function initSearch() {
+    var dlg = document.getElementById('search-dlg'), btn = document.getElementById('btn-search');
+    if (!dlg || !btn) return;
+    var idx = [];
+    try { idx = JSON.parse(document.getElementById('search-index').textContent); } catch (e) { idx = []; }
+    var input = dlg.querySelector('.sd-input'), list = dlg.querySelector('.sd-list');
+    var items = [], sel = 0, opener = null;
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); };
+    var pageName = function (sub) {
+      for (var i = 0; i < idx.length; i++) if (idx[i].k === 'page' && idx[i].sub === sub) return idx[i][lang];
+      return '';
+    };
+    var mark = function () {
+      [].forEach.call(list.children, function (li, i) { li.setAttribute('aria-selected', i === sel ? 'true' : 'false'); });
+      var cur = list.children[sel];
+      if (cur && cur.id) { input.setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
+    };
+    var render = function (q) {
+      var nq = norm(q);
+      if (!nq) items = idx.filter(function (x) { return x.k === 'page'; });
+      else items = idx.map(function (x) {
+        var hay = [x.ko, x.en, x.kw, x.tko, x.ten].map(norm).join('|');
+        if (hay.indexOf(nq) < 0) return null;
+        var own = norm(x[lang]);
+        return { x: x, s: (own.indexOf(nq) === 0 ? 0 : own.indexOf(nq) > 0 ? 1 : 2) + (x.k === 'page' ? 0 : 0.5) };
+      }).filter(Boolean).sort(function (a, b) { return a.s - b.s; }).map(function (o) { return o.x; }).slice(0, 12);
+      list.textContent = '';
+      if (!items.length) {
+        var none = document.createElement('li'); none.className = 'sd-empty'; none.textContent = TOOLS[lang].none;
+        list.appendChild(none); input.removeAttribute('aria-activedescendant'); return;
+      }
+      items.forEach(function (x, i) {
+        var li = document.createElement('li');
+        li.className = 'sd-item'; li.id = 'sd-opt-' + i; li.setAttribute('role', 'option');
+        var kind = document.createElement('span'); kind.className = 'sd-kind ' + x.k; kind.textContent = TOOLS[lang][x.k];
+        var title = document.createElement('span'); title.className = 'sd-title'; title.textContent = x[lang];
+        var path = document.createElement('span'); path.className = 'sd-path';
+        path.textContent = (lang === 'en' ? x.ten : x.tko) + (x.k === 'term' ? ' › ' + pageName(x.sub) : '');
+        li.appendChild(kind); li.appendChild(title); li.appendChild(path);
+        li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; mark(); } });
+        li.addEventListener('click', function () { go(x); });
+        list.appendChild(li);
+      });
+      sel = 0; mark();
+    };
+    var openDlg = function () {
+      opener = document.activeElement;
+      dlg.hidden = false; document.body.classList.add('sd-open');
+      input.value = ''; render(''); setTimeout(function () { input.focus(); }, 0);
+    };
+    var closeDlg = function () {
+      dlg.hidden = true; document.body.classList.remove('sd-open');
+      if (opener && opener.focus) opener.focus();
+    };
+    var go = function (x) { closeDlg(); goTab(x.tab, null, x.sub); };
+    btn.addEventListener('click', openDlg);
+    dlg.addEventListener('click', function (e) { if (e.target.getAttribute('data-close')) closeDlg(); });
+    input.addEventListener('input', function () { render(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (items.length) { sel = (sel + 1) % items.length; mark(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { sel = (sel - 1 + items.length) % items.length; mark(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (items[sel]) go(items[sel]); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeDlg(); }
+      else if (e.key === 'Tab') { e.preventDefault(); }   // 창 안에 초점을 둔다
+    });
+    // 단축키: 입력 칸에 쓰는 중이 아니면 / 또는 Ctrl·Cmd + K
+    document.addEventListener('keydown', function (e) {
+      if (!dlg.hidden) return;
+      var t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K'))) { e.preventDefault(); openDlg(); }
+    });
+  }
+
+  /* ---- 상단 탭 이름 옆 아래 화살표 (레퍼런스: 기능 ⌄ 기기 ⌄ 사용 가이드 ⌄) ---- */
+  function addTabChevrons() {
+    document.querySelectorAll('.navbar a.nav-link[data-value]').forEach(function (link) {
+      if (link.querySelector('.nav-chev')) return;
+      link.insertAdjacentHTML('beforeend', '<svg class="nav-chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+        '<path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    });
   }
 
   /* ---- 5) 사이드바 버튼 이름 ---- */
@@ -103,8 +263,9 @@
     var close = function () { nav.classList.add('mega-closed'); };
     nav.addEventListener('mouseleave', function () { nav.classList.remove('mega-closed'); });
     document.querySelectorAll('.navbar a.nav-link[data-value]').forEach(function (l) { l.addEventListener('click', close); });
+    // 넓은 메뉴 항목, 바닥글 목록, 본문 안 '자세히 보기' 링크(.js-go)는 모두 같은 방식으로 서브 페이지를 연다
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('.nav-drop-item');
+      var a = e.target.closest('.nav-drop-item, .js-go');
       if (!a) return;
       e.preventDefault();
       goTab(a.getAttribute('data-tab'), a.getAttribute('data-target'), a.getAttribute('data-subtab'));
@@ -211,15 +372,19 @@
     var a = document.querySelector('.navbar a.nav-link.active[data-value]');
     if (a) document.body.setAttribute('data-tab', a.getAttribute('data-value'));
   }
-  // 언어 단추를 상단 바 오른쪽 끝으로 옮긴다: 탭 목록만 가운데에 오도록
-  function placeLang() {
-    var holder = document.getElementById('lang-holder');
+  // 검색·언어·다크 모드 단추 묶음을 상단 바 오른쪽 끝으로 옮긴다
+  function placeTools() {
+    var tools = document.getElementById('nav-tools');
     var bar = document.querySelector('.bslib-page-navbar > .navbar > .container-fluid');
-    if (holder && bar) { bar.appendChild(holder); holder.classList.add('placed'); }
+    if (tools && bar) { bar.appendChild(tools); tools.classList.add('placed'); }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    placeLang();
+    placeTools();
+    addTabChevrons();
+    initTheme();
+    initLangMenu();
+    initSearch();
     bindLnb();
     setBodyTab();
     formatNums();
@@ -301,6 +466,7 @@
     jQuery(document).on('shiny:connected', function () {
       var checked = document.querySelector('input[name="lang"]:checked');
       applyLang(checked ? checked.value : 'ko');
+      sendTheme();   // 다크 모드로 시작했으면 그래프도 처음부터 어둡게 그린다
       var params = new URLSearchParams(window.location.search);
       try {
         if (!params.has('demo') && window.top !== window) {

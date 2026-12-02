@@ -35,6 +35,36 @@ CONCEPT <- list(
   gov  = list(line = "#7891AC", light = "#BFCDDB", ink = "#46607A"),
   dwl  = list(line = "#C2952F", light = "#EBD08F", ink = "#7A5700")
 )
+# 다크 모드 그래프 색: 같은 이름에 어두운 바탕용 값 (www/style.css의 [data-theme="dark"] 토큰과 맞춘다)
+CONCEPT_DARK <- list(
+  farm = list(line = "#5FB98E", light = "#2C5643", ink = "#8AD4AF"),
+  proc = list(line = "#E08A74", light = "#6A3A2F", ink = "#F2A893"),
+  gov  = list(line = "#8FA7C2", light = "#37475A", ink = "#B3C6DA"),
+  dwl  = list(line = "#D6A93F", light = "#5F4C22", ink = "#E8C772")
+)
+plot_col <- function(dk = FALSE) {
+  if (!dk) return(modifyList(COL, list(bg = "#FFFFFF", grid = "#EDF0EE")))
+  modifyList(COL, list(bg = "#161D1A", grid = "#26302C", ink = "#E6ECE9", sub = "#C1CBC6", muted = "#97A39E",
+                       line = "#27312D", line_strong = "#3A4641", brand = "#8AD4AF", brand800 = "#7CCBA6",
+                       brand100 = "#1D3329", period_sr = "#6F7C77", period_lr = "#C9D3CE"))
+}
+plot_concept <- function(dk = FALSE) if (dk) CONCEPT_DARK else CONCEPT
+
+# ---- 브랜드: Raw milk simulator ----------------------------------------------------------
+# 둥근 사각 그라데이션 타일(CSS .brand-tile) 위에 흰 선 그림을 얹는다. 시안 3개 중 A를 쓴다.
+#   A 우유통 + 오르는 가격선 (원유 가격 시뮬레이터)
+#   B 우유 방울 + 조절 막대 (입력을 바꾸는 시뮬레이터)
+#   C 우유 방울 + 수요·공급 교차선 (수급 모형)
+BRAND_GLYPHS <- list(
+  A = '<path d="M8 3.5h8"/><path d="M9 3.5V6c0 .6-.3 1.1-.8 1.5C6.9 8.6 6 10 6 11.6V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7.4c0-1.6-.9-3-2.2-4.1-.5-.4-.8-.9-.8-1.5V3.5"/><path d="M8.8 17.4l2.3-2.5 1.9 1.6 2.6-3.1"/><path d="M14.1 13.4h1.6V15"/>',
+  B = '<path d="M12 3.2c3.2 4 5.8 7.2 5.8 10.6a5.8 5.8 0 0 1-11.6 0C6.2 10.4 8.8 7.2 12 3.2z"/><path d="M8.9 15.4h6.2"/><circle cx="13.4" cy="15.4" r="1.5" fill="#FFFFFF"/>',
+  C = '<path d="M12 3.2c3.2 4 5.8 7.2 5.8 10.6a5.8 5.8 0 0 1-11.6 0C6.2 10.4 8.8 7.2 12 3.2z"/><path d="M9.2 11.8l5.6 4.6"/><path d="M9.2 16.4l5.6-4.6"/>'
+)
+BRAND_GLYPH <- "A"
+brand_tile <- function(cls = "") span(class = trimws(paste("brand-tile", cls)), `aria-hidden` = "true",
+  HTML(paste0('<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">',
+              BRAND_GLYPHS[[BRAND_GLYPH]], '</svg>')))
+BRAND_NAME <- "Raw milk simulator"
 
 # ---- 그래프 글꼴 ----------------------------------------------------------------
 PLOT_FONT <- "SimSans"
@@ -121,7 +151,7 @@ pct   <- function(x, d = 1) paste0(num(x, d), "%")
 tr2   <- function(lg, ko, en) if (lg == "en") en else ko
 
 status_chip <- function(s, lg = "ko") {
-  cls <- switch(s, "확인 완료" = "ok", "확인 필요" = "check", "가상" = "virtual", "임시 값" = "temp", "-" = "none", "temp")
+  cls <- switch(s, "확인 완료" = "ok", "확인 필요" = "check", "가상" = "virtual", "임시 값" = "temp", "가정" = "assumed", "-" = "none", "temp")
   as.character(tags$span(class = paste("st", cls), tags$i(`aria-hidden` = "true"),
                          if (lg == "en") STATUS_EN[[s]] else s))
 }
@@ -145,7 +175,9 @@ status_legend <- function() div(class = "st-legend",
   span(class = "st ok", tags$i(), L("확인 완료", "Verified")),
   span(class = "st check", tags$i(), L("확인 필요", "To verify")),
   span(class = "st temp", tags$i(), L("임시 값", "Placeholder")),
-  L("임시 값은 출처 확인 전 자리표시 값입니다", "Placeholders are stand-in values until a source is confirmed"))
+  span(class = "st assumed", tags$i(), L("가정", "Assumption")),
+  L("임시 값은 출처 확인 전 자리표시 값, 가정은 문헌 값이 없어 팀이 정한 값입니다",
+    "Placeholders await a source; assumptions are team choices where no estimate exists"))
 
 source_line <- function(...) div(class = "src-line", bs_icon("database"), span(...))
 
@@ -169,14 +201,25 @@ hero <- function(tag, title, sub = NULL, cond = NULL, art = NULL)
           if (!is.null(sub)) div(class = "hero-sub", sub)),
       art)
 
-page_foot <- function() div(class = "page-foot",
-  div(class = "foot-team",
-      span(class = "foot-course", L("식품가격분석론 (LESE412)", "Food Price Analysis (LESE412)")),
-      span(class = "foot-group", "Group 4"),
-      span(class = "foot-members", L("팀원: 정진욱, 최재령, 이수현, 배현민", "Members: 정진욱, 최재령, 이수현, 배현민"))),
-  div(class = "foot-data", L(
-    "자료: 낙농진흥회 낙농통계광장 원유생산통계, 원유수취가격 (2013-2025년, 2026년 11월 19일 조회). 기준연도는 2013년입니다.",
-    "Data: Korea Dairy Committee dairy statistics, raw milk production and farm-gate prices (2013-2025, retrieved 19 Nov 2026). Base year 2013.")))
+# 바닥글: 맨 아래로 내리면 모든 페이지 목록이 탭별 열로 모여 나온다 (레퍼런스: Desmos, Machinations, Mobile Viewer)
+# SUBPAGES가 뒤에서 정의되므로 호출 시점(tab_page)에 목록을 읽는다.
+page_foot <- function() tags$footer(class = "site-foot",
+  div(class = "sf-top",
+      div(class = "sf-brand",
+          div(class = "sf-logo", brand_tile("sm"), span(class = "sf-name", BRAND_NAME)),
+          p(class = "sf-desc", L("원유가격 연동제가 낙농가, 유업체, 가계에 미치는 영향을 계산하는 정책 시뮬레이터입니다. 가격과 탄력성을 바꿔 결과를 확인해 보세요.",
+                                 "A policy simulator for how Korea's raw milk price-linking scheme affects farms, processors and households. Change the price and elasticities to see the results."))),
+      tags$nav(class = "sf-cols", `aria-label` = "사이트 목록 / Site map", lapply(names(SUBPAGES), function(tab)
+        div(class = "sf-col",
+            div(class = "sf-head", L(TAB_NAMES[[tab]][1], TAB_NAMES[[tab]][2])),
+            lapply(SUBPAGES[[tab]], function(s)
+              tags$a(href = "#", class = "sf-link js-go", `data-tab` = tab, `data-subtab` = paste0("sub_", tab, ":", s[1]),
+                     L(s[2], s[3]))))))),
+  div(class = "sf-bottom",
+      span(class = "sf-team", L("식품가격분석론 (LESE412) · Group 4 · 정진욱, 최재령, 이수현, 배현민",
+                                "Food Price Analysis (LESE412) · Group 4 · 정진욱, 최재령, 이수현, 배현민")),
+      span(class = "sf-data", L("자료: 낙농진흥회 낙농통계광장 원유생산통계, 원유수취가격 (2013-2025년, 2026년 11월 19일 조회) · 기준연도 2013년",
+                                "Data: Korea Dairy Committee raw milk production and farm-gate prices (2013-2025, retrieved 19 Nov 2026) · Base year 2013"))))
 
 # ---- 슬라이더 눈금자 ------------------------------------------------------------------
 # 슬라이더 아래에 자 눈금을 그린다. major = 숫자를 쓰는 눈금, minor = 짧은 눈금만.
@@ -360,8 +403,8 @@ sim_ui <- tab_page("sim",
         div(class = "prose", uiOutput("story"))),
     xcard(L("원유 시장 결과", "Raw milk market outcome"), aside = L("기준 = 2013년 도입 전", "Base = 2013 pre-scheme"),
           div(class = "tbl-wrap", tableOutput("market_tbl")),
-          more(p(L("괄호는 기준 대비 변화율입니다. 흰 우유 소매가는 원유가 변화의 Sa만큼 전가된다고 보고 계산한 참고값입니다.",
-                   "Brackets show % change from base. The white milk retail price is a reference value assuming pass-through Sa."))))),
+          more(p(L("괄호는 기준 대비 변화율입니다. 흰 우유 소매가 변화율은 원유가 변화율의 Sa만큼 전가된다고 보고 계산한 근사값입니다.",
+                   "Brackets show % change from base. The white milk retail change approximates Sa times the raw milk price change."))))),
   sd = tagList(
     page_head("수요와 공급", "Supply and demand", cond = "cond_sd"),
     xcard(L("수요와 공급, 후생 면적", "Supply, demand and welfare areas"), aside = L("단위: 원/L, 천 톤", "Units: KRW/L, kt"), full_screen = TRUE,
@@ -410,17 +453,18 @@ welfare_ui <- tab_page("welfare",
           plotOutput("srlr_plot", height = 280))),
   reality = tagList(
     page_head("실제 시장 대조", "Market reality check",
-              "2013년 연동제 도입 가격과 기본 탄력성으로 계산한 결과를 실제 관측과 비교합니다.",
-              "Compare results at the 2013 linked price and default elasticities with market observations."),
-    xcard(L("모형과 실제 관측", "Model and observations"), uiOutput("reality_tbl"), status_legend(),
-          p(class = "help", L("재고 증가분과 모형의 연간 잉여량은 서로 다른 지표입니다. 소매가는 동일 규격의 인상 전후 가격을 비교해야 합니다. 실제 생산량 변화는 정책 효과의 인과 추정치가 아닙니다.",
-                             "A change in stocks is not the same as the annual surplus flow. Retail changes require comparable products and sizes. Observed output growth is not a causal estimate of the policy effect.")),
-          more(point_list(list(
-            c("도입 전 재고, 유제품 수입, 쿼터 초과분 정산가격, 유업체 및 소매 마진은 차이를 설명할 수 있는 후보입니다.",
-              "Pre-existing stocks, dairy imports, above-quota prices and processor or retailer margins may explain gaps."),
-            c("문헌 확인 전 탄력성은 시연 가정입니다. 원자료로 확인한 관측만 실제 값으로 표시합니다.",
-              "Elasticities without literature verification are demo assumptions. Only verified observations are shown as actual values."))),
-            ko = "차이가 날 수 있는 이유", en = "Why results may differ"))),
+              "모형 결과를 2013-2014년 실제 시장과 나란히 놓습니다. 모형은 2013년 실제 연동제 가격(1,082.60원/L)과 단기, 장기 기본 탄력성으로 계산합니다.",
+              "Model results next to the 2013-2014 market, at the actual 2013 linked price (1,082.60 KRW/L) and the short- and long-run default elasticities."),
+    xcard(L("모형과 실제 관측", "Model and observations"), uiOutput("reality_tbl"), uiOutput("reality_read"), status_legend(),
+          p(class = "help", L("재고 증가분과 모형의 연간 잉여량은 서로 다른 지표입니다. 소매가는 같은 제품·규격의 인상 전후 가격을 비교합니다. 실제 생산량 변화는 정책 효과의 인과 추정치가 아닙니다.",
+                             "A change in stocks is not the same as the annual surplus flow. Retail changes compare the same product and size before and after. Observed output growth is not a causal estimate of the policy effect."))),
+    layout_columns(
+      col_widths = c(5, 7),
+      xcard(L("원유 생산량 변화 (2013 → 2014)", "Raw milk output change (2013 → 2014)"), aside = "%",
+            plotOutput("reality_plot", height = 230),
+            source_line(L("낙농진흥회 원유생산통계 (2013-2014년), 확인 완료", "Korea Dairy Committee raw milk production (2013-2014), verified"))),
+      xcard(L("모형과 실제가 다를 수 있는 이유", "Why the model and reality may differ"),
+            point_list(REALITY_CAUSES)))),
   sens = tagList(
     page_head("민감도", "Sensitivity", "공급탄력성과 인상폭이 클수록 사회 전체 손실이 커집니다.",
               "Larger supply elasticity and price increases mean larger total losses.", cond = "cond_sens"),
@@ -471,7 +515,8 @@ market_ui <- tab_page("market",
             source_line(L("낙농진흥회 원유수취가격 (전국, 2013년)", "Korea Dairy Committee farm-gate price (national, 2013)"))),
       xcard(L("가격은 올랐고 생산량은 줄었습니다", "Prices rose and output fell"), aside = L("2013년 = 100", "2013 = 100"),
             plotOutput("trend_plot", height = 300),
-            source_line(L("낙농진흥회 원유수취가격 연평균, 원유생산량 (2013-2025년)", "Korea Dairy Committee annual farm-gate price and production (2013-2025)")))),
+            source_line(L("낙농진흥회 원유수취가격 연평균, 원유생산량 (2013-2025년). 기본가격: 팀 조사표 (낙농진흥회, 언론 교차 확인)",
+                          "Korea Dairy Committee annual farm-gate price and production (2013-2025). Base price: team table (KDC, cross-checked with press)")))),
     more(div(class = "tbl-wrap", tableOutput("trend_tbl")), ko = "실제 값 표 보기", en = "Show actual values")),
   baseline = tagList(
     page_head("2013년 기준선", "2013 baseline", "모형을 맞추는 기준점입니다. 결론에는 '확인 완료' 값만 씁니다.",
@@ -514,7 +559,9 @@ method_ui <- tab_page("method",
               eqn("ΔW = ΔCS + ΔPS − G = −D"),
               eqn(as.character(L("이전효율", "Transfer efficiency")), " = ΔPS / (G − ΔCS)"),
               h3(L("5. 가계 파급 (원유가 → 소매가 전가)", "5. Household impact (raw milk → retail pass-through)")),
-              eqn("%ΔP<sub>retail</sub> ≈ S<sub>a</sub> × %ΔP<sub>farm</sub>")))),
+              eqn("%ΔP<sub>retail</sub> ≈ S<sub>a</sub> × %ΔP<sub>farm</sub>"),
+              eqn(as.character(L("가계 부담률", "Household burden")), " ≈ ",
+                  as.character(L("유제품·알 지출 비중", "dairy & egg budget share")), " × %ΔP<sub>retail</sub>")))),
   assume = tagList(
     page_head("가정", "Assumptions", "주제를 누르면 내용이 펼쳐집니다.", "Click a topic to expand it."),
     assume_accordion("acc_assume_method", open = "acc_assume_method_1")),
@@ -535,7 +582,9 @@ method_ui <- tab_page("method",
             div(class = "tbl-wrap", tableOutput("check_tbl"))))),
   data = tagList(
     page_head("자료 출처", "Data sources"),
-    xcard(L("자료 출처", "Sources"),
+    xcard(L("자료 목록과 출처", "Data registry and sources"),
+          p(class = "card-lead", L("앱의 모든 값은 R/research.csv 한 곳에서 관리합니다. 출처를 다시 찾아 검증한 과정과 계산은 저장소 docs/출처-검증-기록.md에 있습니다.",
+                                   "Every value in the app comes from R/research.csv. How sources were re-checked, with calculations, is in docs/출처-검증-기록.md in the repository.")),
           uiOutput("source_tbl"),
           source_line(L("낙농진흥회 낙농통계광장: dairy.or.kr › 낙농통계광장 › 국내통계",
                         "Korea Dairy Committee dairy statistics: dairy.or.kr › statistics › domestic"))),
@@ -552,23 +601,100 @@ NAV_MEGA <- div(id = "nav-mega", class = "nav-mega", hidden = NA, role = "menu",
           tags$a(href = "#", class = "nav-drop-item", role = "menuitem", `data-tab` = tab,
                  `data-subtab` = paste0("sub_", tab, ":", s[1]), style = sprintf("--i: %d", k - 1), L(s[2], s[3])) })))))
 
+# ---- 상단 오른쪽 도구: 검색, 언어, 다크 모드 -----------------------------------------------
+# 레퍼런스: 언어는 Mobile Viewer(지구본 + 한국어 + 아래 화살표), 다크 모드는 Machinations(강조색 테두리의 둥근 사각 + 달)
+# 언어 값은 북마크 복원을 위해 Shiny 입력(radioButtons "lang")에 그대로 두고, 보이는 단추는 펼침 메뉴로 바꾼다.
+NAV_TOOLS <- div(id = "nav-tools", class = "nav-tools",
+  tags$button(type = "button", id = "btn-search", class = "tool-btn", `aria-haspopup` = "dialog",
+              `aria-label` = "검색", title = "검색 (/)", bs_icon("search", a11y = "deco")),
+  div(class = "lang-menu",
+      tags$button(type = "button", id = "btn-lang", class = "lang-btn", `aria-haspopup` = "menu", `aria-expanded` = "false",
+                  `aria-label` = "언어 선택 / Language", bs_icon("globe2", a11y = "deco"), span(class = "lang-cur", "한국어"),
+                  bs_icon("chevron-down", class = "lang-chev", a11y = "deco")),
+      div(class = "lang-pop", role = "menu", hidden = NA,
+          tags$button(type = "button", class = "lang-opt", role = "menuitemradio", `data-lang` = "ko", `aria-checked` = "true",
+                      span("한국어"), bs_icon("check2", a11y = "deco")),
+          tags$button(type = "button", class = "lang-opt", role = "menuitemradio", `data-lang` = "en", `aria-checked` = "false",
+                      span("English"), bs_icon("check2", a11y = "deco"))),
+      div(id = "lang-holder", class = "visually-hidden",
+          radioButtons("lang", "언어 / Language", inline = TRUE, choices = c("한국어" = "ko", "English" = "en"), selected = "ko"))),
+  tags$button(type = "button", id = "btn-theme", class = "tool-btn theme-btn", `aria-pressed` = "false",
+              `aria-label` = "다크 모드로 전환", title = "다크 모드로 전환",
+              bs_icon("moon", class = "i-moon", a11y = "deco"), bs_icon("sun", class = "i-sun", a11y = "deco")))
+
+# ---- 검색: 페이지(서브 페이지)와 용어로 바로 이동 ------------------------------------------------
+# 용어: c(한국어, 영어, 찾을 낱말, 탭, 서브 페이지)
+GLOSSARY <- list(
+  c("생산자잉여 변화 ΔPS", "Producer surplus change ΔPS", "낙농가 이득 dps 생산자잉여 producer", "welfare", "stake"),
+  c("구매자잉여 변화 ΔCS", "Buyer surplus change ΔCS", "유업체 손실 dcs 소비자잉여 consumer buyer", "welfare", "stake"),
+  c("잉여 원유 처리 비용 G", "Surplus handling cost G", "정부 비용 매입 분유 government cost", "welfare", "stake"),
+  c("이전효율", "Transfer efficiency", "te 1원 효율 transfer", "welfare", "stake"),
+  c("사중손실 DWL과 순후생 ΔW", "Deadweight loss and net welfare ΔW", "dwl dw 손실 순후생 deadweight", "sim", "sd"),
+  c("후생 면적 A, B, D", "Welfare areas A, B, D", "면적 수급 그래프 area", "sim", "sd"),
+  c("원유 공급탄력성 ε", "Supply elasticity ε", "공급 탄력성 epsilon supply", "sim", "elast"),
+  c("흰 우유 소매 수요탄력성 η", "Retail demand elasticity η", "수요 탄력성 eta demand", "sim", "elast"),
+  c("소매가 중 원유 몫 Sa", "Raw milk share of retail Sa", "농가 몫 sa share", "sim", "elast"),
+  c("대체탄력성 σ", "Substitution elasticity σ", "sigma 시그마 substitution", "sim", "elast"),
+  c("파생수요 탄력성 ηa (Muth)", "Derived demand elasticity ηa (Muth)", "유도수요 muth derived", "method", "eq"),
+  c("가격하한 (wedge)", "Price floor (wedge)", "쐐기 지지가격 floor support", "method", "eq"),
+  c("연동제 산식", "Price-linking formula", "원유기본가격 기준원가 변동원가 formula", "market", "policy"),
+  c("쿼터제", "Quota system", "쿼터 의무 매입 quota", "market", "policy"),
+  c("용도별 차등가격제", "Use-based differential pricing", "음용유 가공유 2023 차등 drinking manufacturing", "market", "policy"),
+  c("원유 기본가격", "Raw milk base price", "기본가격 940 1084 base price 인상 동결", "market", "price"),
+  c("유제품 수입", "Dairy imports", "치즈 분유 수입 FTA TRQ cheese powder import", "market", "structure"),
+  c("가치사슬", "Value chain", "집유 유가공 소매 value chain", "market", "structure"),
+  c("시장집중도 CR4, HHI", "Market concentration CR4, HHI", "과점 집중도 cr4 hhi", "market", "structure"),
+  c("균형가격 P*와 생산량 Q*", "Equilibrium price P* and output Q*", "기준선 기준점 2013 baseline", "market", "baseline"),
+  c("원유수취가격 추이", "Farm-gate price trend", "가격 추이 생산량 지수 trend", "market", "price"),
+  c("단기와 장기 비교", "Short run vs. long run", "sr lr 단기 장기", "welfare", "srlr"),
+  c("민감도 3×3", "Sensitivity 3×3", "민감도 분석 sensitivity", "welfare", "sens"),
+  c("가계 부담률", "Household burden", "소득 분위 저소득 고소득 household", "welfare", "hh"),
+  c("실제 시장 대조", "Reality check", "2014 재고 소매가 실제 reality", "welfare", "reality"),
+  c("모형 검증 (강의 L11)", "Validation (lecture L11)", "검증 강의 예제 run_validation validation", "method", "valid"),
+  c("조사 항목 현황", "Research items", "자료조사 17개 출처 research", "method", "data")
+)
+search_index_json <- function() {
+  pages <- unlist(lapply(names(SUBPAGES), function(tab) lapply(SUBPAGES[[tab]], function(s)
+    list(k = "page", ko = s[2], en = s[3], kw = "", tab = tab, sub = paste0("sub_", tab, ":", s[1]),
+         tko = TAB_NAMES[[tab]][1], ten = TAB_NAMES[[tab]][2]))), recursive = FALSE)
+  terms <- lapply(GLOSSARY, function(g)
+    list(k = "term", ko = g[1], en = g[2], kw = g[3], tab = g[4], sub = paste0("sub_", g[4], ":", g[5]),
+         tko = TAB_NAMES[[g[4]]][1], ten = TAB_NAMES[[g[4]]][2]))
+  as.character(jsonlite::toJSON(c(pages, terms), auto_unbox = TRUE))
+}
+# 검색 창: 입력 칸에 id를 두지 않는다 (id가 있으면 Shiny가 입력값으로 묶어 글자마다 서버로 보낸다)
+SEARCH_DLG <- div(id = "search-dlg", class = "search-dlg", hidden = NA, role = "dialog", `aria-modal` = "true", `aria-label` = "검색 / Search",
+  div(class = "sd-backdrop", `data-close` = "1"),
+  div(class = "sd-panel",
+      div(class = "sd-head", bs_icon("search", a11y = "deco"),
+          tags$input(type = "search", class = "sd-input", autocomplete = "off", spellcheck = "false",
+                     `aria-label` = "검색어 / Search", `aria-controls` = "search-list",
+                     placeholder = "페이지나 용어 검색 (예: 사중손실, 탄력성)",
+                     `data-ph-ko` = "페이지나 용어 검색 (예: 사중손실, 탄력성)",
+                     `data-ph-en` = "Search pages or terms (e.g. deadweight loss, elasticity)"),
+          tags$kbd(class = "sd-esc", "Esc")),
+      tags$ul(id = "search-list", class = "sd-list", role = "listbox"),
+      div(class = "sd-foot", L("↑ ↓ 이동 · Enter 열기 · Esc 닫기 · 단축키 /", "↑ ↓ move · Enter open · Esc close · Shortcut /"))),
+  tags$script(id = "search-index", type = "application/json", HTML(search_index_json())))
+
+# 첫 화면이 그려지기 전에 테마를 정해 깜박임을 막는다 (?theme=dark|light, 없으면 저장된 선택, 기본은 밝게)
+THEME_BOOT <- tags$script(HTML(
+  "(function(){var t='light';try{var q=new URLSearchParams(location.search).get('theme');t=q||localStorage.getItem('rms-theme')||'light';}catch(e){}if(t!=='dark')t='light';var h=document.documentElement;h.setAttribute('data-theme',t);h.setAttribute('data-bs-theme',t);})();"))
+
 # ---- 전체 화면 ----------------------------------------------------------------------
 # 설정 패널은 오른쪽에 둔다 (위치는 미정이라 이 sidebar() 하나만 옮기면 되게 분리)
 ui <- function(request) {
   page_navbar(
     id = "nav",
-    window_title = "원유가격 정책 시뮬레이터",
-    title = tags$span(class = "brand",
-                      span(class = "brand-mark", li("cow", 30), li("milk", 24)),
-                      span(class = "brand-text",
-                           span(class = "brand-name", L("원유가격 정책 시뮬레이터", "Raw Milk Price Policy Simulator")),
-                           span(class = "brand-sub", L("식품가격분석론 Group 4", "Food Price Analysis, Group 4")))),
+    window_title = BRAND_NAME,
+    title = tags$span(class = "brand", brand_tile(), span(class = "brand-name", BRAND_NAME)),
     theme = theme_app,
     fillable = FALSE,
     header = tagList(
       tags$head(
+        THEME_BOOT,
         tags$link(rel = "icon", type = "image/svg+xml", href = asset_src("favicon.svg")),
-        tags$meta(name = "theme-color", content = COL$brand),
+        tags$meta(name = "theme-color", content = "#FFFFFF"),
         tags$meta(name = "description", content = "식품가격분석론 Group 4: 원유가격 연동제가 낙농가, 유가공업체, 가계에 미치는 영향을 계산하는 정책 시뮬레이터"),
         tags$link(rel = "stylesheet", href = "webfonts/pretendard/pretendardvariable-dynamic-subset.css"),
         tags$link(rel = "stylesheet", href = asset_src("style.css")),
@@ -576,12 +702,12 @@ ui <- function(request) {
       if (exists("useBusyIndicators", where = asNamespace("shiny"), inherits = FALSE))
         shiny::useBusyIndicators(spinners = TRUE, pulse = TRUE),
       NAV_MEGA,
-      div(id = "lang-holder", class = "lang-seg", role = "group", `aria-label` = "언어 / Language",
-          radioButtons("lang", NULL, inline = TRUE, choices = c("한국어" = "ko", "English" = "en"), selected = "ko")),
+      NAV_TOOLS,
+      SEARCH_DLG,
       div(id = "app-loading", role = "status", `aria-live` = "polite",
           div(class = "al-box",
               tags$img(src = asset_src("favicon.svg"), width = 56, height = 56, alt = ""),
-              div(class = "al-title", L("원유가격 정책 시뮬레이터", "Raw Milk Price Policy Simulator")),
+              div(class = "al-title", BRAND_NAME),
               div(class = "al-sub", L("모형을 계산하고 있습니다", "Running the model")),
               div(class = "al-bar", span())))
     ),
@@ -603,22 +729,26 @@ ui <- function(request) {
 PLOT_CACHE <- cachem::cache_mem(max_size = 64 * 1024^2)
 
 # ---- 그래프 ----------------------------------------------------------------------
-theme_plot <- function() {
+# dk = TRUE면 다크 모드 색. 그래프마다 COL, CONCEPT를 plot_col(), plot_concept()로 바꿔 쓴다.
+theme_plot <- function(dk = FALSE) {
+  pc <- plot_col(dk)
   theme_minimal(base_family = PLOT_FONT, base_size = 12) +
     theme(panel.grid.minor = element_blank(),
           panel.grid.major.x = element_blank(),
-          panel.grid.major.y = element_line(color = "#EDF0EE", linewidth = 0.4),
-          axis.title = element_text(color = COL$muted, size = 11),
-          axis.text = element_text(color = COL$muted, size = 11),
-          strip.text = element_text(color = COL$ink, size = 12, face = "bold", hjust = 0, margin = margin(2, 0, 6, 0)),
+          panel.grid.major.y = element_line(color = pc$grid, linewidth = 0.4),
+          axis.title = element_text(color = pc$muted, size = 11),
+          axis.text = element_text(color = pc$muted, size = 11),
+          strip.text = element_text(color = pc$ink, size = 12, face = "bold", hjust = 0, margin = margin(2, 0, 6, 0)),
           legend.position = "bottom", legend.title = element_blank(),
-          legend.text = element_text(color = COL$sub, size = 11),
-          plot.background = element_rect(fill = "white", color = NA),
+          legend.text = element_text(color = pc$sub, size = 11),
+          plot.background = element_rect(fill = pc$bg, color = NA),
+          panel.background = element_rect(fill = pc$bg, color = NA),
           plot.margin = margin(8, 14, 8, 8))
 }
 TXT <- 3.6
 
-plot_sd <- function(r, lg) {
+plot_sd <- function(r, lg, dk = FALSE) {
+  COL <- plot_col(dk); CONCEPT <- plot_concept(dk)
   k <- r$curves
   xlim <- c(r$Q0 * 0.6, r$Q0 * 1.4)
   ylim <- c(r$P0 * 0.6, r$P0 * 1.4)
@@ -646,13 +776,13 @@ plot_sd <- function(r, lg) {
              family = PLOT_FONT, size = TXT, color = CONCEPT$proc$ink, fontface = "bold") +
     annotate("label", x = xlim[1] + 0.01 * diff(xlim), y = r$P0,
              label = paste0(tr2(lg, "도입 전 P* ", "Pre-scheme P* "), num(r$P0, 2)),
-             hjust = 0, vjust = 1.25, size = TXT, family = PLOT_FONT, linewidth = 0, fill = "white", color = COL$muted)
+             hjust = 0, vjust = 1.25, size = TXT, family = PLOT_FONT, linewidth = 0, fill = COL$bg, color = COL$muted)
   if (r$binding) {
     p <- p +
       geom_hline(yintercept = r$Ps, linetype = "dashed", color = COL$brand800, linewidth = 0.6) +
       annotate("label", x = xlim[1] + 0.01 * diff(xlim), y = r$Ps,
                label = paste0(tr2(lg, "연동제 가격 Ps ", "Linked price Ps "), num(r$Ps)),
-               hjust = 0, vjust = -0.3, size = TXT, family = PLOT_FONT, linewidth = 0, fill = "white",
+               hjust = 0, vjust = -0.3, size = TXT, family = PLOT_FONT, linewidth = 0, fill = COL$bg,
                color = COL$brand800, fontface = "bold") +
       geom_point(aes(x = c(r$Qd, r$Qs), y = c(r$Ps, r$Ps)), size = 2.6, color = COL$ink)
     if (r$stock > 0.02 * r$Q0) {
@@ -669,11 +799,12 @@ plot_sd <- function(r, lg) {
     scale_x_continuous(labels = function(x) num(x)) +
     scale_y_continuous(labels = function(x) num(x)) +
     labs(x = tr2(lg, "원유 수량 (천 톤)", "Raw milk quantity (kt)"), y = tr2(lg, "원유 가격 (원/L)", "Raw milk price (KRW/L)")) +
-    theme_plot() +
-    theme(panel.grid.major.x = element_line(color = "#EDF0EE", linewidth = 0.4))
+    theme_plot(dk) +
+    theme(panel.grid.major.x = element_line(color = COL$grid, linewidth = 0.4))
 }
 
-plot_whatif <- function(df, cur, m, lg) {
+plot_whatif <- function(df, cur, m, lg, dk = FALSE) {
+  COL <- plot_col(dk); CONCEPT <- plot_concept(dk)
   cc <- CONCEPT[[METRIC_CONCEPT[[m]]]]
   f <- if (lg == "en" && m != "stock") 0.1 else 1          # 영어: 억 원 → ₩ bn
   df$y <- df$y * f; cur$y <- cur$y * f
@@ -685,15 +816,36 @@ plot_whatif <- function(df, cur, m, lg) {
   ggplot(df, aes(x, y)) +
     geom_hline(yintercept = 0, color = COL$line_strong, linewidth = 0.5) +
     geom_line(color = cc$line, linewidth = 1.2) +
-    geom_point(data = cur, shape = 21, size = 3.4, stroke = 1.4, color = cc$ink, fill = "white") +
+    geom_point(data = cur, shape = 21, size = 3.4, stroke = 1.4, color = cc$ink, fill = COL$bg) +
     geom_label(data = cur, aes(label = lab, hjust = hj, vjust = vj), family = PLOT_FONT, fontface = "bold",
-               size = TXT, color = cc$ink, fill = "white", linewidth = 0, label.padding = unit(2, "pt")) +
+               size = TXT, color = cc$ink, fill = COL$bg, linewidth = 0, label.padding = unit(2, "pt")) +
     facet_wrap(~panel, nrow = 1, scales = "free_x") +
     scale_y_continuous(labels = function(x) num(x, if (f < 1) 0 else 0), limits = c(rng[1] - pad, rng[2] + pad)) +
     scale_x_continuous(labels = function(x) num(x, if (max(abs(x), na.rm = TRUE) < 10) 1 else 0)) +
     labs(x = NULL, y = NULL) +
-    theme_plot() +
+    theme_plot(dk) +
     theme(panel.spacing.x = unit(28, "pt"))
+}
+
+# 실제 시장 대조: 원유 생산량 변화를 모형 단기, 실제, 모형 장기 점으로 비교한다 (편차 비교 점 그래프)
+plot_reality <- function(v, lg, dk = FALSE) {
+  COL <- plot_col(dk); CONCEPT <- plot_concept(dk)
+  lab <- tr2(lg, c("모형 단기", "실제 2014년", "모형 장기"), c("Model, short run", "Actual 2014", "Model, long run"))
+  df <- data.frame(who = factor(lab, levels = rev(lab)), x = c(v$sr, v$act, v$lr),
+                   kind = c("model", "actual", "model"))
+  col <- c(model = COL$muted, actual = CONCEPT$farm$ink)
+  lim <- range(c(0, df$x)); pad <- diff(lim) * 0.25 + 0.5
+  ggplot(df, aes(x, who)) +
+    geom_vline(xintercept = 0, color = COL$line_strong, linewidth = 0.5) +
+    geom_segment(aes(x = 0, xend = x, yend = who), color = COL$line_strong, linewidth = 0.8) +
+    geom_point(aes(color = kind), size = 4.2) +
+    geom_text(aes(label = paste0(sgn(x, 1), "%"), color = kind), hjust = -0.35, family = PLOT_FONT, fontface = "bold", size = TXT) +
+    scale_color_manual(values = col, guide = "none") +
+    scale_x_continuous(labels = function(x) paste0(num(x), "%"), limits = c(min(lim[1], 0) - 0.3, lim[2] + pad)) +
+    labs(x = NULL, y = NULL) +
+    theme_plot(dk) +
+    theme(panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = COL$grid, linewidth = 0.4),
+          axis.text.y = element_text(color = COL$ink, size = 12))
 }
 
 # ---- 서버 ----------------------------------------------------------------------
@@ -701,6 +853,8 @@ server <- function(input, output, session) {
 
   lang <- reactive(if (identical(input$lang, "en")) "en" else "ko")
   tr <- function(ko, en) if (lang() == "en") en else ko
+  # 다크 모드: 브라우저(www/app.js)가 theme_mode를 보낸다. 그래프 색과 캐시 키에 쓴다.
+  dark <- reactive(identical(input$theme_mode, "dark"))
 
   # 언어가 바뀌면: 정보 아이콘 툴팁과 선택 목록의 이름을 바꾼다 (선택값은 유지)
   observeEvent(lang(), {
@@ -713,7 +867,7 @@ server <- function(input, output, session) {
                       selected = isolate(input$metric))
   }, ignoreInit = TRUE)
 
-  setBookmarkExclude(c("bookmark", "demo_preset", "reset", "to_method", "tt_ps", "tt_cs", "tt_g", "tt_dw", ls(TIPS)))
+  setBookmarkExclude(c("bookmark", "demo_preset", "reset", "to_method", "tt_ps", "tt_cs", "tt_g", "tt_dw", "theme_mode", ls(TIPS)))
   observeEvent(input$bookmark, session$doBookmark())
   onBookmarked(function(url) {
     updateQueryString(url)
@@ -905,19 +1059,21 @@ server <- function(input, output, session) {
   })
 
   output$story <- renderUI({
-    r <- res(); c <- chk(); lg <- lang()
+    r <- res(); c <- chk(); lg <- lang(); h <- r$household
     if (!r$binding) return(p(tr("연동제 가격이 도입 전 균형가격 P* 이하이므로 가격하한이 효력을 갖지 않습니다. 시장은 P*와 Q*에서 거래되고 후생 변화는 없습니다.",
                                 "The linked price is at or below the pre-scheme equilibrium P*, so the floor does not bind. The market trades at P*, Q* and welfare does not change.")))
     txt <- if (lg == "en") paste0(
       "Processors pay <b>", sgn(r$dp), " KRW</b> more per litre and cut purchases to <b>", KT(r$Qd),
       "</b>. Farms produce <b>", KT(r$Qs), "</b>, leaving <b>", KT(r$stock), "</b> of surplus that the ",
-      payer_name(), " buys and turns into milk powder. The assumed retail price change is <b>",
-      sgn(r$retail_pct, 1), "%</b> under Sa pass-through.")
+      payer_name(), " buys and turns into milk powder. If the cost passes into retail prices, the white milk retail price rises by about <b>",
+      sgn(r$retail_pct, 1), "%</b> and the burden on a household in ", tolower(HOUSEHOLD_GROUP_EN[1]), " rises by about <b>",
+      pct(h$income_pct[1], 3), "</b> of its spending.")
     else paste0(
       "유업체는 원유를 리터당 <b>", sgn(r$dp), "원</b> 더 주고 사며 구매량을 <b>", KT(r$Qd),
       "</b>으로 줄입니다. 낙농가는 <b>", KT(r$Qs), "</b>을 생산해 <b>", KT(r$stock),
       "</b>이 남고, ", payer_name(), "가 이를 사서 분유로 전환합니다. ",
-      "Sa만큼 전가한다고 가정하면 흰 우유 소매가는 <b>", sgn(r$retail_pct, 1), "%</b> 변합니다.")
+      "부담이 소매가로 전가되면 흰 우유 소매가는 약 <b>", sgn(r$retail_pct, 1), "%</b> 오르고, ",
+      h$group[1], " 가구의 소비지출 대비 부담은 약 <b>", pct(h$income_pct[1], 3), "</b> 늘어납니다.")
     tagList(
       p(HTML(txt)),
       p(class = "check-line",
@@ -935,11 +1091,11 @@ server <- function(input, output, session) {
                 KT(r$Qd), "을 넘어 ", KT(r$stock), "이 남습니다")
   })
   # 그래프 캐시: 같은 설정(과 언어)이 다시 오면 저장해 둔 그림을 바로 보낸다
-  output$sd_plot <- bindCache(renderPlot(plot_sd(res(), lang()), res = 96, alt = reactive({
+  output$sd_plot <- bindCache(renderPlot(plot_sd(res(), lang(), dark()), res = 96, alt = reactive({
     r <- res()
     tr(paste0("수요와 공급 그래프. 원유가격 ", num(r$Ps), "원/L에서 공급량 ", num(r$Qs), "천 톤, 수요량 ", num(r$Qd), "천 톤, 잉여 ", num(r$stock), "천 톤."),
        paste0("Supply-demand chart. At ", num(r$Ps), " KRW/L, supply ", num(r$Qs), " kt, demand ", num(r$Qd), " kt, surplus ", num(r$stock), " kt."))
-  })), inp(), lang(), cache = PLOT_CACHE)
+  })), inp(), lang(), dark(), cache = PLOT_CACHE)
 
   # ---- 가격과 탄력성이 바뀌면 ----
   whatif <- reactive({
@@ -961,12 +1117,12 @@ server <- function(input, output, session) {
     list(df = df, cur = cur, m = m, lg = lg)
   })
   output$whatif_plot <- bindCache(renderPlot({
-    w <- whatif(); plot_whatif(w$df, w$cur, w$m, w$lg)
+    w <- whatif(); plot_whatif(w$df, w$cur, w$m, w$lg, dark())
   }, res = 96, alt = reactive({
     w <- whatif()
     paste0(METRIC_NAMES[[w$lg]][METRIC_IDS == w$m],
            tr2(w$lg, ": 원유가격과 공급탄력성에 따른 변화를 보여 주는 선 그래프.", ": line chart of changes by raw milk price and supply elasticity."))
-  })), input$metric, inp(), lang(), cache = PLOT_CACHE)
+  })), input$metric, inp(), lang(), dark(), cache = PLOT_CACHE)
 
   output$market_tbl <- renderTable({
     r <- res()
@@ -1043,14 +1199,15 @@ server <- function(input, output, session) {
             tr("낙농가가 얻은 몫 ÷ 다른 주체가 낸 몫 (1에 가까울수록 효율적)", "Farm gain ÷ what others pay (closer to 1 is more efficient)"),
             if (is.na(r$TE)) "-" else num(r$TE, 2), w$TE),
         row("sack", tr("남는 원유", "Surplus milk"), tr("낙농가 생산량 − 유업체 구매량", "Farm output − processor purchases"), KT(r$stock)),
-        row("milk", tr("흰 우유 소매가", "White milk retail price"),
-            paste0(tr("원유가 변화의 Sa(", "Sa ("), num(input$Sa, 2), tr(")만큼 전가", ") of the raw milk change passed through")),
+        row("milk", tr("흰 우유 소매가 변화율", "White milk retail change"),
+            paste0(tr("원유가 변화율의 Sa(", "Sa ("), num(input$Sa, 2), tr(")만큼 전가", ") of the raw milk change passed through")),
             paste0(sgn(r$retail_pct, 1), "%")))
   })
 
   srlr <- reactive(list(SR = run_preset("SR"), LR = run_preset("LR")))
 
   output$srlr_plot <- bindCache(renderPlot({
+    dk <- dark(); COL <- plot_col(dk)
     s <- srlr(); lg <- lang(); f <- if (lg == "en") 0.1 else 1
     lv <- tr2(lg, c("낙농가", "유업체", "잉여 처리", "사회 전체"), c("Farms", "Processors", "Surplus handling", "Total"))
     pl <- tr2(lg, c("단기 기본값", "장기 기본값"), c("Short-run default", "Long-run default"))
@@ -1067,13 +1224,23 @@ server <- function(input, output, session) {
                 family = PLOT_FONT, size = 3.4, color = COL$sub) +
       scale_fill_manual(values = setNames(c(COL$period_sr, COL$period_lr), pl), breaks = pl) +
       scale_x_continuous(labels = function(x) num(x), limits = c(-lim, lim)) +
-      labs(x = NULL, y = NULL) + theme_plot() +
+      labs(x = NULL, y = NULL) + theme_plot(dk) +
       theme(legend.position = "top", legend.justification = "left",
-            panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = "#EDF0EE", linewidth = 0.4),
+            panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = COL$grid, linewidth = 0.4),
             axis.text.y = element_text(color = COL$ink, size = 12))
   }, res = 96, alt = reactive(tr("단기와 장기 기본 탄력성에서 이해관계자별 후생 변화를 비교한 막대그래프.",
-                                 "Bar chart comparing welfare changes by stakeholder under short- and long-run default elasticities."))), input$policy_price, input$Sa, input$sigma, input$Pv, input$payer, lang(), cache = PLOT_CACHE)
+                                 "Bar chart comparing welfare changes by stakeholder under short- and long-run default elasticities."))), input$policy_price, input$Sa, input$sigma, input$Pv, input$payer, lang(), dark(), cache = PLOT_CACHE)
 
+  # ---- 실제 시장 대조 ----
+  # 모형은 2013년 실제 연동제 가격과 단기·장기 기본 탄력성으로 계산한다 (사이드바의 가격과 무관).
+  # 관측값은 research.csv(q2014, 2-2, 2-4-pre/post)에서 market_observations()로 가져온다.
+  reality <- reactive({
+    sr <- run_preset("SR", BASE$P_policy); lr <- run_preset("LR", BASE$P_policy)
+    obs <- market_observations()
+    list(act = obs[1], stock = obs[2], retail_act = obs[3],
+         sr = (sr$Qs / BASE$Q0 - 1) * 100, lr = (lr$Qs / BASE$Q0 - 1) * 100,
+         stock_sr = sr$stock, stock_lr = lr$stock, retail = sr$retail_pct)
+  })
   output$reality_tbl <- renderUI({
     lg <- lang()
     reference_run <- function(horizon) {
@@ -1087,16 +1254,46 @@ server <- function(input, output, session) {
     fmt_pct <- function(x) if (is.na(x)) tr("원자료 확인 필요", "Primary source pending") else paste0(sgn(x, 1), "%")
     fmt_kt <- function(x) if (is.na(x)) tr("원자료 확인 필요", "Primary source pending") else paste0(num(x, 1), tr("천 톤", " kt"))
     model <- function(x) c(fmt_pct(100 * (x$Qs / BASE$Q0 - 1)), fmt_kt(x$stock), fmt_pct(x$retail_pct))
+    # 소매가 관측은 인상 전후 가격(2-4-pre, 2-4-post)으로 계산하므로 시점과 출처도 그 행에서 가져온다
+    rp <- research("2-4-post")
     df <- data.frame(
-      metric = tr(c("원유 생산량 변화", "잉여 원유 / 연말 재고 증가분", "흰 우유 소매가 변화"),
-                  c("Farm output change", "Model surplus / observed stock change", "White milk retail price change")),
+      metric = tr(c("원유 생산량 변화", "잉여 원유 / 연말 재고 증가분", "흰 우유 소매가 변화 (서울우유 1L)"),
+                  c("Farm output change", "Model surplus / observed stock change", "White milk retail price change (Seoul Milk 1 L)")),
       sr = model(sr), lr = model(lr),
       obs = c(fmt_pct(observed[1]), fmt_kt(observed[2]), fmt_pct(observed[3])),
-      period = c("2013 → 2014", r$period[-1]), source = tr(r$source, r$source_en))
+      period = c("2013 → 2014", r$period[2], "2013.8.30"),
+      source = c(tr(r$source, r$source_en)[1:2], tr(rp$source, rp$source_en)))
     names(df) <- tr(c("지표", "모형 단기", "모형 장기", "실제 관측", "관측 시점", "출처"),
                     c("Measure", "Model SR", "Model LR", "Observed", "Observed period", "Source"))
     tbl_ui(add_status(df, market_status(), lg), "lrrllll")
   })
+  output$reality_read <- renderUI({
+    v <- reality(); f <- function(x) paste0(sgn(x, 1), "%"); en <- lang() == "en"
+    between <- function(x, a, b) x >= min(a, b) && x <= max(a, b)
+    where <- function(ok) if (en) (if (ok) "<b>between</b>" else "<b>outside</b>") else (if (ok) "<b>사이</b>에 있습니다." else "<b>범위 밖</b>에 있습니다.")
+    st <- v$stock; rt <- v$retail_act
+    # 생산량과 재고는 모형의 단기·장기 범위와 비교하고, 소매가는 Sa 전가율로 계산한 모형 값과 비교한다
+    lines <- list(
+      if (en) paste0("Actual 2014 output change (<b>", f(v$act), "</b>) lies ", where(between(v$act, v$sr, v$lr)),
+                     " the model's short run (", f(v$sr), ") and long run (", f(v$lr), ").")
+      else paste0("2014년 실제 생산량 변화(<b>", f(v$act), "</b>)는 모형의 단기(", f(v$sr), ")와 장기(", f(v$lr), ") ", where(between(v$act, v$sr, v$lr))),
+      if (!is.na(st)) (if (en) paste0("The 2014 stock increase (<b>", KT(st), "</b>, raw milk equivalent) lies ", where(between(st, v$stock_sr, v$stock_lr)),
+                                      " the model's surplus in the short run (", KT(v$stock_sr), ") and long run (", KT(v$stock_lr), ").")
+                       else paste0("2014년 재고 증가(<b>", KT(st), "</b>, 원유 환산)는 모형의 단기(", KT(v$stock_sr), ")와 장기(", KT(v$stock_lr), ") 남는 원유 ",
+                                   where(between(st, v$stock_sr, v$stock_lr)))),
+      if (!is.na(rt)) (if (en) paste0("The actual retail rise (<b>", f(rt), "</b>) is ", if (rt > v$retail) "larger" else "smaller",
+                                      " than the model's pass-through (", f(v$retail), "): of the 220 KRW rise, raw milk was 106 KRW.")
+                       else paste0("실제 소매가는 <b>", f(rt), "</b> 올라 모형의 전가분(", f(v$retail), ")보다 ", if (rt > v$retail) "컸습니다" else "작았습니다",
+                                   ". 인상분 220원 중 원유분은 106원이었습니다.")))
+    div(class = "note-bar",
+        lapply(Filter(Negate(is.null), lines), function(x) p(class = "mb-1", HTML(x))),
+        div(class = "note-sub", tr("실제 값 출처: 낙농진흥회 원유수급개황(재고), 서울우유 1L 대형마트 판매가(KREI 2013, 아이뉴스24). 검증 기록은 저장소 docs/출처-검증-기록.md에 있습니다.",
+                                   "Sources: KDC raw milk balance (stocks), Seoul Milk 1 L large-mart price (KREI 2013, inews24). The verification log is docs/출처-검증-기록.md in the repository.")))
+  })
+  output$reality_plot <- bindCache(renderPlot(plot_reality(reality(), lang(), dark()), res = 96,
+    alt = reactive(tr("원유 생산량 변화 비교 점 그래프: 모형 단기, 실제 2014년, 모형 장기.",
+                      "Dot chart comparing raw milk output change: model short run, actual 2014, model long run."))),
+    input$Sa, input$sigma, input$Pv, input$payer, lang(), dark(), cache = PLOT_CACHE)
 
   output$hh_rows <- renderUI({
     r <- res(); h <- r$household; lg <- lang()
@@ -1108,16 +1305,18 @@ server <- function(input, output, session) {
       div(class = "hrow",
           span(class = "hrow-icon", art("house", 36)),
           div(div(class = "hrow-name", lab[i]), div(class = "hrow-sub", grp[i])),
-          div(div(class = "hrow-val", if (is.na(burden[i])) "–" else pct(burden[i], 3)),
-              div(class = "hrow-sub text-end", HTML(status_chip(research(c("3-5", "3-5-q5"))$status[i], lg)))),
-          div(div(class = "hbar", div(style = sprintf("width:%.0f%%", if (is.na(burden[i])) 0 else burden[i] / mx * 100))),
-              div(class = "hbar-cap", paste0(tr("소비지출 대비 ", "Share of spending "), if (is.na(burden[i])) "–" else pct(burden[i], 3))))))
+          div(div(class = "hrow-val", paste0("+", pct(burden[i], 3))),
+              div(class = "hrow-sub text-end", tr("소비지출 대비", "of spending"))),
+          div(div(class = "hbar", div(style = sprintf("width:%.0f%%", burden[i] / mx * 100))),
+              div(class = "hbar-cap", paste0(tr("유제품·알 지출 비중 ", "Dairy & egg budget share "), pct(h$budget_share[i] * 100, 2))))))
+    ratio <- if (burden[2] > 0) burden[1] / burden[2] else NA
     tagList(div(class = "hrows", rows),
-            div(class = "note-bar",
-              p(tr("시연 가정이 포함된 부담률은 실제 가계 부담을 뜻하지 않습니다.",
-                   "Rates based on demo assumptions do not measure actual household burdens.")),
-              kv_inline(list(c("소매가 변화 가정", paste0(sgn(r$retail_pct, 1), "%"), "Assumed retail change", paste0(sgn(r$retail_pct, 1), "%")),
-                             c("계산 방식", "소매가 변화율 × 우유 지출 비중", "Method", "Retail price change × milk spending share")), lg = lg)))
+            div(class = "note-bar", HTML(if (lg == "en")
+              paste0("Relative to spending, the low-income burden is ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "×</b>"), " the high-income burden.")
+              else paste0("소비지출 대비 부담률은 저소득층이 고소득층의 ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "배</b>"), "입니다.")),
+              kv_inline(list(c("소매가 상승 가정", paste0(sgn(r$retail_pct, 1), "%"), "Assumed retail rise", paste0(sgn(r$retail_pct, 1), "%")),
+                             c("계산 방식", "전가율만 사용 (단기와 장기 결과 동일)", "Method", "Pass-through only (same in short and long run)"),
+                             c("가계자료", "KOSIS 2013, 유제품·알", "Household data", "KOSIS 2013, dairy & eggs")), lg = lg)))
   })
 
   output$sens_tbl <- renderUI({
@@ -1128,7 +1327,7 @@ server <- function(input, output, session) {
     cur_i <- which.min(abs(eps_grid - input$eps_s))
     cur_j <- which.min(abs(dp_grid - (input$policy_price - BASE$P0)))
     mx <- max(abs(m), 1e-9)
-    rlab <- if (length(eps_grid) == 3) tr(c("하한", "기본값", "상한"), c("Lower", "Default", "Upper")) else tr("기본값", "Default")
+    rlab <- if (length(eps_grid) == 3) tr(c("하한", "중간", "상한"), c("Lower", "Middle", "Upper")) else tr("기본값", "Default")
     clab <- tr(c("낮은 인상폭", "기준 인상폭", "높은 인상폭"), c("Small increase", "Base increase", "Large increase"))
     tagList(div(class = "mb-2", HTML(status_chip(research("3-1")$status, lang()))), tags$table(class = "sens2",
       tags$caption(class = "visually-hidden", tr("공급탄력성과 인상폭에 따른 사회 전체 후생 변화", "Total welfare change by supply elasticity and increase")),
@@ -1157,13 +1356,16 @@ server <- function(input, output, session) {
   output$baseline_tbl <- renderUI({
     lg <- lang(); r <- research(BASELINE_IDS)
     df <- data.frame(item = tr(r$label, r$label_en),
-      value = research_fmt(research_num(BASELINE_IDS), mark = tr("미입력", "Pending")),
+      # 정수는 소수점 없이, 천 톤은 한 자리, 나머지는 두 자리로 보여 준다
+      value = mapply(function(x, u) research_fmt(x, if (is.finite(x) && abs(x - round(x)) < 1e-9) 0 else if (u == "천 톤") 1 else 2,
+                                                  mark = tr("미입력", "Pending")), research_num(BASELINE_IDS), r$unit),
       unit = tr(r$unit, r$unit_en), period = r$period, source = tr(r$source, r$source_en))
     names(df) <- tr(c("항목", "값", "단위", "시점", "출처"), c("Item", "Value", "Unit", "Period", "Source"))
     tbl_ui(add_status(df, r$status, lg), "lrllll")
   })
 
   output$m2013_plot <- bindCache(renderPlot({
+    dk <- dark(); COL <- plot_col(dk)
     lg <- lang(); m <- MONTHLY_2013
     per <- tr2(lg, c("도입 전 (1-7월)", "도입 후 (8-12월)"), c("Pre-scheme (Jan-Jul)", "Post-scheme (Aug-Dec)"))
     m$기간 <- ifelse(m$month <= 7, per[1], per[2])
@@ -1187,25 +1389,29 @@ server <- function(input, output, session) {
       scale_color_manual(values = setNames(c(COL$period_sr, COL$brand800), per), guide = "none") +
       scale_x_continuous(NULL, breaks = 1:12, labels = if (lg == "en") month.abb else paste0(1:12, "월")) +
       scale_y_continuous(NULL, limits = c(940, 1120), labels = function(x) num(x)) +
-      theme_plot()
+      theme_plot(dk)
   }, res = 96, alt = reactive(tr("2013년 월별 원유수취가격 선 그래프입니다. 7월 965.10원에서 8월 1,061.55원으로 올랐습니다.",
-                                 "Line chart of 2013 monthly farm-gate prices, rising from 965.10 KRW in July to 1,061.55 KRW in August."))), lang(), cache = PLOT_CACHE)
+                                 "Line chart of 2013 monthly farm-gate prices, rising from 965.10 KRW in July to 1,061.55 KRW in August."))), lang(), dark(), cache = PLOT_CACHE)
 
   # 단위가 다른 두 계열(가격, 생산량)의 '방향'을 비교하는 그래프이므로 2013년 = 100 지수로 한 축에 그린다.
   # 이중 축과 달리 축 눈금을 임의로 맞출 수 없어 정직하다. 절댓값은 '표' 탭에 있다.
   output$trend_plot <- bindCache(renderPlot({
+    dk <- dark(); COL <- plot_col(dk); CONCEPT <- plot_concept(dk)
     lg <- lang()
-    nm <- tr2(lg, c("원유가격", "생산량"), c("Price", "Output"))
+    # 수취가격(농가가 실제 받은 값)과 기본가격(연동제가 정한 값, 연말 음용유)을 함께 그린다
+    nm <- tr2(lg, c("수취가격", "기본가격", "생산량"), c("Farm-gate", "Base price", "Output"))
     df <- rbind(data.frame(s = nm[1], year = TREND$year, y = TREND$price / TREND$price[1] * 100),
-                data.frame(s = nm[2], year = TREND$year, y = TREND$qty / TREND$qty[1] * 100))
+                data.frame(s = nm[2], year = TREND$year, y = TREND$base / TREND$base[1] * 100),
+                data.frame(s = nm[3], year = TREND$year, y = TREND$qty / TREND$qty[1] * 100))
     df$s <- factor(df$s, levels = nm)
     end <- df[df$year == max(df$year), ]
     end$lab <- paste0(end$s, " ", num(end$y))
     ev <- TREND_EVENTS
-    # 두 사건 이름이 겹치지 않도록 높이를 다르게 둔다
-    ev_lab <- data.frame(year = ev$year, label = if (lg == "en") TREND_EVENTS_EN else ev$label, hj = c(-0.04, 1.04), y = c(127, 120))
-    cols <- setNames(c(COL$ink, CONCEPT$farm$line), nm)
-    ggplot(df, aes(year, y, color = s)) +
+    # 사건 이름이 서로, 그리고 선과 겹치지 않도록 방향과 높이를 다르게 둔다
+    ev_lab <- data.frame(year = ev$year, label = if (lg == "en") TREND_EVENTS_EN else ev$label,
+                         hj = c(-0.04, -0.04, 1.04), y = c(127, 122.5, 127))
+    cols <- setNames(c(COL$ink, COL$brand800, CONCEPT$farm$line), nm)
+    ggplot(df, aes(year, y, color = s, linetype = s)) +
       geom_hline(yintercept = 100, color = COL$line_strong, linewidth = 0.5) +
       geom_vline(data = ev, aes(xintercept = year), linetype = "dashed", color = COL$muted) +
       geom_text(data = ev_lab, aes(x = year, y = y, label = label, hjust = hj), inherit.aes = FALSE,
@@ -1214,21 +1420,22 @@ server <- function(input, output, session) {
       geom_point(size = 1.8) +
       geom_text(data = end, aes(label = lab), hjust = -0.12, family = PLOT_FONT, fontface = "bold", size = TXT, show.legend = FALSE) +
       scale_color_manual(values = cols, guide = "none") +
+      scale_linetype_manual(values = setNames(c("solid", "22", "solid"), nm), guide = "none") +
       scale_x_continuous(NULL, breaks = TREND$year, labels = paste0("'", substr(TREND$year, 3, 4)),
-                         expand = expansion(add = c(0.4, 3.4))) +
+                         expand = expansion(add = c(0.4, 4.9))) +
       scale_y_continuous(tr2(lg, "지수 (2013년 = 100)", "Index (2013 = 100)"), limits = c(88, 128), breaks = seq(90, 125, 5)) +
-      theme_plot()
-  }, res = 96, alt = reactive(tr("2013년을 100으로 둔 원유가격과 생산량 지수. 2025년 가격은 122, 생산량은 93입니다.",
-                                 "Index of raw milk price and output with 2013 = 100. In 2025 price is 122 and output is 93."))), lang(), cache = PLOT_CACHE)
+      theme_plot(dk)
+  }, res = 96, alt = reactive(tr("2013년을 100으로 둔 수취가격, 기본가격, 생산량 지수. 2025년 수취가격은 122, 기본가격은 115, 생산량은 93입니다.",
+                                 "Index of farm-gate price, base price and output with 2013 = 100. In 2025 they are 122, 115 and 93."))), lang(), dark(), cache = PLOT_CACHE)
   output$trend_tbl <- renderTable({
     lg <- lang()
     ev <- setNames(if (lg == "en") TREND_EVENTS_EN else TREND_EVENTS$label, TREND_EVENTS$year)
-    df <- data.frame(a = as.character(TREND$year), b = num(TREND$price, 2), c = num(TREND$qty, 1),
+    df <- data.frame(a = as.character(TREND$year), b = num(TREND$price, 2), e = num(TREND$base), c = num(TREND$qty, 1),
                      d = ifelse(as.character(TREND$year) %in% names(ev), ev[as.character(TREND$year)], ""))
-    names(df) <- tr(c("연도", "원유수취가격 (원/L)", "생산량 (천 톤)", "정책 변경"),
-                    c("Year", "Farm-gate price (KRW/L)", "Production (kt)", "Policy change"))
+    names(df) <- tr(c("연도", "원유수취가격 (원/L)", "기본가격, 연말 (원/L)", "생산량 (천 톤)", "정책 변경"),
+                    c("Year", "Farm-gate price (KRW/L)", "Base price, year-end (KRW/L)", "Production (kt)", "Policy change"))
     df
-  }, hover = TRUE, width = "100%", align = "lrrl")
+  }, hover = TRUE, width = "100%", align = "lrrrl")
 
   # ---- 방법론 ----
   output$valid_tbl <- renderTable({
