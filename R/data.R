@@ -21,7 +21,7 @@ source("R/research.R", local = TRUE, encoding = "UTF-8")
 BASE <- list(P0 = research_num("p0"), P_policy = research_num("p_policy"),
              Q0 = research_num("q0"), policy_default = round(research_num("p_policy")), year = 2013)
 BASELINE_IDS <- c("p0", "p_policy", "q0", "p_annual", "1-3", "2-1", "2-1-b", "imports_rme", "farms",
-                  "surplus_2013", "2-4-pre", "2-4-post")
+                  "surplus_2013", "2-4-pre", "2-4-post", "pv")
 ELAST_IDS <- c("3-1", "3-2", "3-3", "3-4")
 ELAST_PRESET <- list(
   SR = list(eta_r = research_num("3-2"), eps_s = research_num("3-1")),
@@ -68,7 +68,7 @@ POLICY_INFO <- list(
          c("농가 수취가격", "7월 965.10원 → 8월 1,061.55원/L (+96.45원)", "Farm-gate price", "Jul 965.10 → Aug 1,061.55 KRW/L (+96.45)"),
          c("원유 사용량", "2,093.1천 톤 (2013년, 음용유용 1,587.2천 톤)", "Raw milk used", "2,093.1 kt (2013; 1,587.2 kt for drinking milk)"),
          c("쿼터 총량", "221만 톤 (2010년, 구제역 전 기준)", "Total quota", "2.21 Mt (2010, before foot-and-mouth disease)"),
-         c("정부 재정", "원유값은 유업체가 지급. 수급조절 자금과 가공원료유 지원 금액은 확인 필요", "Public budget", "Processors pay for the milk. Amounts of supply-control funds and manufacturing-milk support to verify"))),
+         c("정부 재정", "가격을 받치는 직접 지출 없음 (원유값은 유업체가 지급). 수급조절 자금과 가공원료유 지원의 2013년 금액은 확인 필요", "Public budget", "No direct outlay supporting the price (processors pay for the milk). 2013 amounts of supply-control funds and manufacturing-milk support to verify"))),
   list(bs = "clock-history", title = c("제도 변화", "How it has changed"),
        kv = list(
          c("2002년", "잉여원유차등가격제(쿼터제) 도입", "2002", "Surplus milk differential pricing (quota) introduced"),
@@ -99,7 +99,7 @@ VALUE_CHAIN <- data.frame(
   scope = c("policy", "policy", "market", "spill")
 )
 
-STRUCTURE_IDS <- c("market_level", "channel", "sellers", "use_2013", "2-5", "imports_2013", "2-6", "fta", "2-7", "competition")
+STRUCTURE_IDS <- c("market_level", "channel", "sellers", "use_2013", "2-5", "imports_2013", "2-6", "fta", "fta_trq", "2-7", "competition")
 
 # ---- 시장 추이 (Part 1 차트) : 낙농진흥회, 확인 완료 ------------------------
 TREND <- data.frame(
@@ -146,8 +146,8 @@ ASSUMPTION_GROUPS <- list(
          c("곡선 형태", "기준점 근방에서 선형", "Curves", "Linear near the base point"),
          c("수량 환산", "원유 1톤 ≈ 1,000L", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L")),
        points = list(
-         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 원유 자체의 교역량은 확인하지 못했습니다.",
-           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. Trade in raw milk itself was not verified."),
+         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하고, 2013년 원유와 시유 교역은 국내 생산의 1% 미만이었습니다. 관세보다 저장성이 수입을 막으므로 원유 시장은 폐쇄 시장으로 봅니다.",
+           "Raw milk must be processed within about 48 hours even when chilled, and trade in raw and fluid milk was under 1% of domestic output in 2013. Perishability rather than tariffs keeps imports out, so the raw milk market is treated as closed."),
          c("다만 치즈와 분유 수입은 늘고 있어(치즈 2013년 85.1천 톤 → 2015년 111.5천 톤) 가공용 원유 수요를 줄이는 압력은 모형 밖에 있습니다.",
            "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."))),
   list(title = c("기준연도와 가격", "Base year and prices"),
@@ -160,18 +160,24 @@ ASSUMPTION_GROUPS <- list(
          c("도입 전에도 쿼터와 협상가격이 있었으므로, 도입 전 가격이 완전한 시장균형은 아닙니다.",
            "Quotas and negotiated prices existed before the scheme, so the pre-scheme price is not a pure market equilibrium."),
          c("원유수취가격은 정책이 정하는 기본가격과 차이가 있습니다.",
-           "The farm-gate price differs from the policy base price."))),
+           "The farm-gate price differs from the policy base price."),
+         c("Q*는 2013년 연간 생산량이라 도입 후인 8-12월 생산도 들어 있습니다. 월별 생산량으로 도입 전 수준을 따로 잡지 않은 단순화이며, 단기 공급 반응이 작아(ε 0.20) 차이는 크지 않다고 봅니다.",
+           "Q* is 2013 annual output, so it includes production in Aug-Dec after the scheme began. This is a simplification instead of a separate pre-scheme level from monthly output; with a small short-run supply response (ε 0.20) the difference is small."))),
   list(title = c("가격하한과 비용", "Price floor and costs"),
        kv = list(
          c("가격", "낙농가 수취가격 = 유업체 구매가격 = Ps", "Price", "Farm price = processor price = Ps"),
          c("수량 쐐기", "남는 원유 Qs − Qd", "Quantity wedge", "Surplus Qs − Qd"),
-         c("남는 원유 처리", "매입 후 분유로 전환, 처분가치 Pv 회수", "Surplus handling", "Bought and turned into powder, salvage value Pv"),
+         c("남는 원유 처리", "매입 후 분유로 전환, 처분가치 Pv 회수 (기본 0원/L, 팀 가정)", "Surplus handling", "Bought and turned into powder, salvage value Pv (default 0 KRW/L, team assumption)"),
          c("비용 부담", "정부(기본, 강의 모형) 또는 유업체(쿼터 의무 매입)", "Who pays", "Government (default, lecture model) or processors (quota purchase)")),
        points = list(
          c("연동제 가격은 수요가 줄어도 내려가지 않으므로 가격하한(wedge)으로 모형화합니다.",
            "The linked price does not fall when demand falls, so it is modelled as a price floor (wedge)."),
          c("비용을 누가 내는지는 분배만 바꾸고, 사회 전체 후생 변화는 같습니다.",
-           "Who pays changes only the distribution; the total welfare change is the same."))),
+           "Who pays changes only the distribution; the total welfare change is the same."),
+         c("실제로는 유업체가 쿼터 물량을 사서 남는 원유를 분유로 쌓았으므로 실제 부담은 유업체 쪽에 가깝습니다. 기본값을 정부 매입으로 둔 것은 강의의 가격지지 모형과 비교하기 위해서이며, 사이드바에서 유업체 매입으로 바꿀 수 있습니다.",
+           "In practice processors bought the quota milk and stored the surplus as powder, so the real burden sits closer to processors. The default is government purchase to match the lecture's price-support model; switch to processor purchase in the sidebar."),
+         c("처분가치 Pv는 강의 모형과 같게 0으로 둡니다. 실제로는 남는 원유가 분유로 팔렸으므로 기본값의 처리 비용 G와 사회 전체 손실은 상한에 가깝습니다. Pv를 올리면 두 값이 함께 줄어듭니다.",
+           "Salvage value Pv is 0 as in the lecture model. In practice surplus milk was sold as powder, so the default handling cost G and total loss are close to an upper bound. Raising Pv lowers both."))),
   list(title = c("기간과 가계", "Horizon and households"),
        kv = list(
          c("단기와 장기", "원유 공급탄력성 ε로만 구분 (η는 문헌 값이 하나라 같은 값)", "Short vs. long run", "Differ only in supply elasticity ε (one literature value for η, used in both)"),
@@ -232,7 +238,7 @@ VALIDATION_CASE <- list(
 )
 
 # ---- 잉여 원유 처리 설정 ---------------------------------------------
-SURPLUS_DEFAULT <- list(Pv = 0, payer = "gov")
+SURPLUS_DEFAULT <- list(Pv = research_num("pv"), payer = "gov")   # Pv: research.csv의 팀 가정 (강의 모형과 같은 0)
 PAYER_CHOICES <- c("정부 매입" = "gov", "유업체 매입" = "proc")
 
 
