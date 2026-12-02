@@ -879,6 +879,6 @@ body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: b
 .lnb-item:hover { background: transparent; color: var(--brand-800); font-weight: 600; transform: scale(1.04); }
 .lnb-item.active:hover { font-weight: 700; }
 
-/* 7) 항목마다 구분선을 넣어 목록이 늘 나뉘어 보이게 한다 */
-.lnb-item { border-radius: 0; }
-.lnb-item + .lnb-item { border-top: 1px solid var(--line); }
+/* 7) 서브 항목을 한 페이지에 이어 붙인다: 구간 사이에 여백과 가는 선을 둬 다음 항목으로 넘어간 것이 보이게 */
+.subpage-section + .subpage-section { margin-top: var(--sp-7); padding-top: var(--sp-6); border-top: 1px solid var(--line); }
+.subpage-section > .hero { margin-top: 0; }
