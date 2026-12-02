@@ -21,9 +21,9 @@ library(bslib)
 library(bsicons)
 library(ggplot2)
 
-source("R/data.R",  encoding = "UTF-8")
-source("R/i18n.R",  encoding = "UTF-8")
-source("R/model.R", encoding = "UTF-8")
+source("R/data.R",  local = TRUE, encoding = "UTF-8")
+source("R/i18n.R",  local = TRUE, encoding = "UTF-8")
+source("R/model.R", local = TRUE, encoding = "UTF-8")
 
 # ---- 색 (www/style.css의 :root 변수와 같은 값) ------------------------------
 COL <- list(brand = "#1C4536", brand800 = "#24584A", brand100 = "#E2F0E8",
@@ -136,7 +136,7 @@ HERO_ART <- if (!is.na(HERO_FILE)) tags$img(src = asset_src(HERO_FILE), class = 
 
 # ---- 숫자 표시 -----------------------------------------------------------------------
 num <- function(x, d = 0) {
-  x <- round(x, d); x[x == 0] <- 0
+  x <- round(x, d); x[!is.na(x) & x == 0] <- 0
   sub("^-", "−", formatC(x, big.mark = ",", format = "f", digits = d))
 }
 sgn <- function(x, d = 0) paste0(ifelse(round(x, d) > 0, "+", ""), num(x, d))
@@ -156,13 +156,14 @@ status_chip <- function(s, lg = "ko") {
                          if (lg == "en") STATUS_EN[[s]] else s))
 }
 # 표: 열 수가 바뀌어도(상태 열 숨김) 정렬이 맞도록 직접 만든다. align은 열마다 l/r/c
-tbl_ui <- function(df, align) {
+tbl_ui <- function(df, align, html_cols = character()) {
+  html_cols <- c(html_cols, "Status", "상태")
   al <- rep_len(strsplit(align, "")[[1]], ncol(df))
   cls <- c(l = "text-start", r = "text-end", c = "text-center")[al]
   div(class = "tbl-wrap", tags$table(class = "table table-hover",
     tags$thead(tags$tr(lapply(seq_along(df), function(j) tags$th(scope = "col", class = cls[j], names(df)[j])))),
     tags$tbody(lapply(seq_len(nrow(df)), function(i) tags$tr(lapply(seq_along(df), function(j)
-      tags$td(class = cls[j], HTML(as.character(df[i, j])))))))))
+      tags$td(class = cls[j], if (names(df)[j] %in% html_cols) HTML(as.character(df[i, j])) else as.character(df[i, j]))))))))
 }
 # 상태 열: 모든 행이 '확인 완료'가 되면 열 자체를 없앤다
 add_status <- function(df, st, lg) {
@@ -270,14 +271,14 @@ CONTROLS_UI <- tagList(
                                                 c("1,083원", "2013년 도입 후", "1,083", "After 2013 introduction"))))),
   div(class = "side-section",
       lab_tip("탄력성", "Elasticities",
-              "단기(1년)는 낙농가가 생산을 거의 바꾸지 못하는 경우, 장기(5년+)는 착유우 수를 조정한 뒤입니다. 버튼은 기본값을 불러오고, 숫자 칸이나 슬라이더로 직접 바꿀 수 있습니다.",
-              "Short run (1 year): farms can barely change output. Long run (5+ years): after adjusting herd size. The buttons load default values; edit them with the number boxes or sliders."),
+              "단기는 생산 조정이 제한된 경우입니다. 장기 시나리오는 문헌의 중기 공급 추정치를 대용합니다. 버튼은 기본값을 불러오고, 숫자 칸이나 슬라이더로 직접 바꿀 수 있습니다.",
+              "Short-run adjustment is limited. The long-run scenario uses a published medium-run supply estimate as a proxy. The buttons load default values; edit them with the number boxes or sliders."),
       div(class = "seg", radioButtons("run", NULL, inline = TRUE,
                                       choiceNames = list(L("단기 기본값", "Short-run default"), L("장기 기본값", "Long-run default")),
                                       choiceValues = c("SR", "LR"))),
       uiOutput("preset_state"),
       param("eps_s", "원유 공급탄력성 ε (낙농가)", "Raw milk supply elasticity ε (farms)",
-            0.05, 2, ELAST_PRESET$SR$eps_s, 0.01,   # 문헌 값(0.77, −0.49)이 눈금에 맞도록 0.01 단위
+            0.05, 2, ELAST_PRESET$SR$eps_s, 0.0001,
             major = c(0.05, 0.5, 1, 1.5, 2), minor = seq(0.25, 1.75, 0.25), d = 2),
       param("eta_r", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η",
             -1.5, -0.05, ELAST_PRESET$SR$eta_r, 0.01,
@@ -289,7 +290,7 @@ CONTROLS_UI <- tagList(
       L("고급: 파생수요 계수 (Sa, σ)", "Advanced: derived demand (Sa, σ)"), value = "adv_derived",
       p(class = "help", L("원유 수요탄력성 ηa = Sa·η − Sb·σ (Muth). Sb = 1 − Sa",
                           "Raw milk demand elasticity ηa = Sa·η − Sb·σ (Muth). Sb = 1 − Sa")),
-      param("Sa", "소매가 중 원유 몫 Sa", "Raw milk share of retail price Sa", 0.2, 0.8, ELAST_DEFAULT$Sa, 0.01,
+      param("Sa", "소매가 중 원유 몫 Sa", "Raw milk share of retail price Sa", 0.2, 0.8, ELAST_DEFAULT$Sa, 0.001,
             major = seq(0.2, 0.8, 0.1), minor = seq(0.25, 0.75, 0.1)),
       param("sigma", "원유와 기타 투입재의 대체탄력성 σ", "Substitution, raw milk vs. other inputs σ", 0, 1, ELAST_DEFAULT$sigma, 0.05,
             major = seq(0, 1, 0.2), minor = seq(0.1, 0.9, 0.2))
@@ -357,8 +358,7 @@ SUBPAGES <- list(
   sim     = list(c("result", "핵심 결과", "Key results"), c("sd", "수요와 공급", "Supply and demand"),
                  c("whatif", "가격과 탄력성 변화", "Price and elasticity"), c("elast", "탄력성과 가정", "Elasticities and assumptions")),
   welfare = list(c("stake", "이해관계자별 후생", "Welfare by stakeholder"), c("srlr", "단기와 장기", "Short and long run"),
-                 c("sens", "민감도", "Sensitivity"), c("hh", "가계 파급", "Household impact"),
-                 c("reality", "실제 시장 대조", "Reality check")),
+                 c("reality", "실제 시장 대조", "Market reality check"), c("sens", "민감도", "Sensitivity"), c("hh", "가계 파급", "Household impact")),
   market  = list(c("policy", "정책 개요", "Policy overview"), c("structure", "시장 구조", "Market structure"),
                  c("price", "가격 추이", "Price trend"), c("baseline", "2013년 기준선", "2013 baseline")),
   method  = list(c("about", "분석 개요", "Overview"), c("eq", "수식", "Formulas"), c("assume", "가정", "Assumptions"),
@@ -450,39 +450,36 @@ welfare_ui <- tab_page("welfare",
     page_head("단기와 장기", "Short and long run", "단기와 장기 기본 탄력성에서 현재 가격의 후생 변화입니다.",
               "Welfare change at the current price under short- and long-run default elasticities.", cond = "cond_srlr"),
     xcard(L("단기와 장기 비교", "Short run vs. long run"), aside = L("억 원", "₩ bn"),
-          plotOutput("srlr_plot", height = 280),
-          uiOutput("reality_bar"))),
+          plotOutput("srlr_plot", height = 280))),
+  reality = tagList(
+    page_head("실제 시장 대조", "Market reality check",
+              "모형 결과를 2013-2014년 실제 시장과 나란히 놓습니다. 모형은 2013년 실제 연동제 가격(1,082.60원/L)과 단기, 장기 기본 탄력성으로 계산합니다.",
+              "Model results next to the 2013-2014 market, at the actual 2013 linked price (1,082.60 KRW/L) and the short- and long-run default elasticities."),
+    xcard(L("모형과 실제 관측", "Model and observations"), uiOutput("reality_tbl"), uiOutput("reality_read"), status_legend(),
+          p(class = "help", L("재고 증가분과 모형의 연간 잉여량은 서로 다른 지표입니다. 소매가는 같은 제품·규격의 인상 전후 가격을 비교합니다. 실제 생산량 변화는 정책 효과의 인과 추정치가 아닙니다.",
+                             "A change in stocks is not the same as the annual surplus flow. Retail changes compare the same product and size before and after. Observed output growth is not a causal estimate of the policy effect."))),
+    layout_columns(
+      col_widths = c(5, 7),
+      xcard(L("원유 생산량 변화 (2013 → 2014)", "Raw milk output change (2013 → 2014)"), aside = "%",
+            plotOutput("reality_plot", height = 230),
+            source_line(L("낙농진흥회 원유생산통계 (2013-2014년), 확인 완료", "Korea Dairy Committee raw milk production (2013-2014), verified"))),
+      xcard(L("모형과 실제가 다를 수 있는 이유", "Why the model and reality may differ"),
+            point_list(REALITY_CAUSES)))),
   sens = tagList(
     page_head("민감도", "Sensitivity", "공급탄력성과 인상폭이 클수록 사회 전체 손실이 커집니다.",
               "Larger supply elasticity and price increases mean larger total losses.", cond = "cond_sens"),
     xcard(L("공급탄력성과 인상폭에 따른 사회 전체 후생 변화", "Total welfare change by supply elasticity and increase"), aside = L("ΔW, 억 원", "ΔW, ₩ bn"),
           uiOutput("sens_tbl"),
           more(kv_list(list(
-            c("공급탄력성", "낮음 ε 0.2, 기준 ε 0.5, 높음 ε 1.0", "Supply elasticity", "Low ε 0.2, base ε 0.5, high ε 1.0"),
+            c("공급탄력성", "선택 기간의 기본값과 문헌 추정치 범위(신뢰구간 아님). 장기 대용치와 상한은 같은 값입니다.", "Supply elasticity", "Selected horizon default and range of published estimates (not a confidence interval). The long-run proxy equals the upper bound."),
             c("인상폭", "도입 전 P* 대비 +50, +100, +150원/L", "Increase", "+50, +100, +150 KRW/L over pre-scheme P*"),
             c("나머지 설정", "현재 수요탄력성과 잉여 원유 처리", "Other settings", "Current demand elasticity and surplus handling"),
             c("굵은 테두리", "현재 설정과 가장 가까운 칸", "Bold border", "Cell closest to the current setting"),
             c("색", "진할수록 손실이 큼", "Colour", "Darker means a larger loss")))))),
   hh = tagList(
     page_head("가계 파급", "Household impact", cond = "cond_hh"),
-    xcard(L("가계 파급 효과", "Household impact"), aside = L("소비지출 대비 부담률", "Burden as % of spending"),
-          uiOutput("hh_rows"))),
-  # 평가 항목 3 "현실적인 결과 도출": 모형 결과를 실제 관측값과 나란히 놓는다 (기획서 1단계)
-  reality = tagList(
-    page_head("실제 시장 대조", "Reality check",
-              "모형 결과를 2013-2014년 실제 시장과 나란히 놓습니다. 모형은 2013년 실제 연동제 가격(1,082.60원/L)과 단기, 장기 기본 탄력성으로 계산합니다.",
-              "Model results next to the 2013-2014 market. The model uses the actual 2013 linked price (1,082.60 KRW/L) and the short- and long-run default elasticities."),
-    layout_columns(
-      col_widths = c(7, 5),
-      xcard(L("모형과 실제", "Model vs. actual"),
-            uiOutput("reality_tbl"),
-            uiOutput("reality_read"),
-            status_legend()),
-      xcard(L("원유 생산량 변화 (2013 → 2014)", "Raw milk output change (2013 → 2014)"), aside = "%",
-            plotOutput("reality_plot", height = 230),
-            source_line(L("낙농진흥회 원유생산통계 (2013-2014년), 확인 완료", "Korea Dairy Committee raw milk production (2013-2014), verified")))),
-    xcard(L("모형과 실제가 다를 수 있는 이유", "Why the model and reality may differ"),
-          point_list(REALITY_CAUSES)))
+    xcard(L("가계 파급 효과", "Household impact"), aside = L("소비지출 대비 부담률", "Share of spending"),
+          uiOutput("hh_rows")))
 )
 
 # ---- 탭: 정책과 시장 -------------------------------------------------------
@@ -585,12 +582,9 @@ method_ui <- tab_page("method",
             div(class = "tbl-wrap", tableOutput("check_tbl"))))),
   data = tagList(
     page_head("자료 출처", "Data sources"),
-    xcard(L("조사 항목 현황", "Research items"), aside = L("17개 항목", "17 items"),
-          p(class = "card-lead", L("팀 자료조사 문서의 17개 항목입니다. 상태는 앱에 값이 들어갔는지를 뜻하며, 팀원별 진행 상황과는 다를 수 있습니다.",
-                                   "The 17 items in the team research plan. Status shows whether a value is in the app, not each member's progress.")),
-          uiOutput("research_tbl"),
-          status_legend()),
-    xcard(L("자료 출처", "Sources"),
+    xcard(L("자료 목록과 출처", "Data registry and sources"),
+          p(class = "card-lead", L("앱의 모든 값은 R/research.csv 한 곳에서 관리합니다. 출처를 다시 찾아 검증한 과정과 계산은 저장소 docs/출처-검증-기록.md에 있습니다.",
+                                   "Every value in the app comes from R/research.csv. How sources were re-checked, with calculations, is in docs/출처-검증-기록.md in the repository.")),
           uiOutput("source_tbl"),
           source_line(L("낙농진흥회 낙농통계광장: dairy.or.kr › 낙농통계광장 › 국내통계",
                         "Korea Dairy Committee dairy statistics: dairy.or.kr › statistics › domestic"))),
@@ -718,7 +712,7 @@ ui <- function(request) {
               div(class = "al-bar", span())))
     ),
     sidebar = sidebar(
-      id = "settings", position = "right", width = 320, open = list(desktop = "open", mobile = "closed"),
+      id = "settings", position = "right", width = 320, open = "closed",
       class = "settings-panel",
       CONTROLS_UI
     ),
@@ -873,7 +867,7 @@ server <- function(input, output, session) {
                       selected = isolate(input$metric))
   }, ignoreInit = TRUE)
 
-  setBookmarkExclude(c("bookmark", "reset", "to_method", "tt_ps", "tt_cs", "tt_g", "tt_dw", "theme_mode", ls(TIPS)))
+  setBookmarkExclude(c("bookmark", "demo_preset", "reset", "to_method", "tt_ps", "tt_cs", "tt_g", "tt_dw", "theme_mode", ls(TIPS)))
   observeEvent(input$bookmark, session$doBookmark())
   onBookmarked(function(url) {
     updateQueryString(url)
@@ -891,8 +885,8 @@ server <- function(input, output, session) {
       easyClose = TRUE))
   })
   observeEvent(input$to_method, { nav_select("nav", "method"); nav_select("sub_method", "valid") })
-  # 설정 패널은 계산 결과를 보는 탭(시뮬레이터, 후생 결과)에서만 연다
-  observeEvent(input$nav, toggle_sidebar("settings", open = input$nav %in% c("sim", "welfare")), ignoreInit = TRUE)
+  # 설정 패널: 처음엔 접혀 있고 ≡ 단추로 연다. 설정을 쓰지 않는 탭으로 가면 닫는다
+  observeEvent(input$nav, if (!input$nav %in% c("sim", "welfare")) toggle_sidebar("settings", open = FALSE), ignoreInit = TRUE)
 
   observeEvent(input$scenario, {
     s <- SCENARIOS[SCENARIOS$id == input$scenario, ]
@@ -931,6 +925,25 @@ server <- function(input, output, session) {
                if (input$run == "SR") tr("단기", "short-run") else tr("장기", "long-run"),
                tr(" 기본값은 ε ", " default is ε "), num(p$eps_s, 2), ", η ", num(p$eta_r, 2), tr("입니다.", ".")))
   })
+
+  observeEvent(input$demo_preset, {
+    id <- input$demo_preset
+    if (!is.character(id) || length(id) != 1L || !id %in% names(DEMO_PRESETS)) return()
+    p <- DEMO_PRESETS[[id]]
+    d <- SCENARIOS[match(p$scenario, SCENARIOS$id), ]
+    e <- ELAST_PRESET[[p$run]]
+    updateSelectInput(session, "scenario", selected = p$scenario)
+    updateSliderInput(session, "policy_price", value = d$price)
+    updateRadioButtons(session, "run", selected = p$run)
+    updateSliderInput(session, "eta_r", value = e$eta_r)
+    updateSliderInput(session, "eps_s", value = e$eps_s)
+    updateSliderInput(session, "Sa", value = ELAST_DEFAULT$Sa)
+    updateSliderInput(session, "sigma", value = ELAST_DEFAULT$sigma)
+    updateSliderInput(session, "Pv", value = SURPLUS_DEFAULT$Pv)
+    updateRadioButtons(session, "payer", selected = p$payer)
+    nav_select("nav", "sim")
+    nav_select("sub_sim", "result")
+  }, once = TRUE)
 
   observeEvent(input$reset, {
     updateSelectInput(session, "scenario", selected = "base")
@@ -1046,7 +1059,7 @@ server <- function(input, output, session) {
   })
 
   output$story <- renderUI({
-    r <- res(); h <- r$household; c <- chk(); lg <- lang()
+    r <- res(); c <- chk(); lg <- lang(); h <- r$household
     if (!r$binding) return(p(tr("연동제 가격이 도입 전 균형가격 P* 이하이므로 가격하한이 효력을 갖지 않습니다. 시장은 P*와 Q*에서 거래되고 후생 변화는 없습니다.",
                                 "The linked price is at or below the pre-scheme equilibrium P*, so the floor does not bind. The market trades at P*, Q* and welfare does not change.")))
     txt <- if (lg == "en") paste0(
@@ -1116,30 +1129,27 @@ server <- function(input, output, session) {
     base  <- c(r$P0, r$Q0, r$Q0, 0)
     after <- c(r$Ps, r$Qs, r$Qd, r$stock)
     chg   <- after - base
-    rate  <- ifelse(base > 0, paste0(" (", sgn(chg / base * 100, 1), "%)"), "")
-    # 소매가는 원 단위 대신 과제 공식대로 변화율(≈ Sa × 원유가 변화율)만 보여 준다
+    rate  <- ifelse(base > 0, paste0(" (", sgn(chg / ifelse(base > 0, base, NA_real_) * 100, 1), "%)"), "")
     df <- data.frame(
-      a = tr(c("원유가격 (원/L)", "낙농가 생산량 (천 톤)", "유업체 구매량 (천 톤)", "남는 원유 (천 톤)", "흰 우유 소매가 변화율 (≈ Sa × 원유가 변화율)"),
-             c("Raw milk price (KRW/L)", "Farm output (kt)", "Processor purchases (kt)", "Surplus milk (kt)", "White milk retail change (≈ Sa × raw milk change)")),
-      b = c(num(base), "-"), c = c(num(after), "-"), d = c(paste0(sgn(chg), rate), paste0(sgn(r$retail_pct, 1), "%")))
+      a = tr(c("원유가격 (원/L)", "낙농가 생산량 (천 톤)", "유업체 구매량 (천 톤)", "남는 원유 (천 톤)", "흰 우유 소매가 변화율 (모형)"),
+             c("Raw milk price (KRW/L)", "Farm output (kt)", "Processor purchases (kt)", "Surplus milk (kt)", "White milk retail price change (model)")),
+      b = c(num(base), "–"), c = c(num(after), "–"), d = c(paste0(sgn(chg), rate), paste0(sgn(r$retail_pct, 1), "%")))
     names(df) <- tr(c("항목", "기준", "현재", "변화"), c("Item", "Base", "Current", "Change"))
     df
   }, hover = TRUE, width = "100%", align = "lrrr")
 
   output$elast_now_tbl <- renderUI({
-    rng <- ELAST_TBL$`타당 범위`
+    r <- research(ELAST_IDS)
     df <- data.frame(
-      a = tr(c("ε 원유 공급 (낙농가)", "η 흰 우유 소매 수요", "Sa 소매가 중 원유 몫", "σ 원유와 기타 투입재 대체", "ηa 원유 수요 (계산)"),
-             c("ε raw milk supply (farms)", "η retail white milk demand", "Sa raw milk share of retail", "σ raw milk vs. other inputs", "ηa raw milk demand (derived)")),
-      b = c(num(input$eps_s, 2), num(input$eta_r, 2), num(input$Sa, 2), num(input$sigma, 2), paste0("<b>", num(inp()$eta_farm, 2), "</b>")),
-      c = c(num(ELAST_PRESET$SR$eps_s, 2), num(ELAST_PRESET$SR$eta_r, 2), num(ELAST_DEFAULT$Sa, 2), num(ELAST_DEFAULT$sigma, 2), tr("계산", "derived")),
-      d = c(num(ELAST_PRESET$LR$eps_s, 2), num(ELAST_PRESET$LR$eta_r, 2), num(ELAST_DEFAULT$Sa, 2), num(ELAST_DEFAULT$sigma, 2), tr("계산", "derived")),
-      e = c(rng[2], rng[3], rng[4], rng[5], "-"))
-    names(df) <- tr(c("탄력성", "현재", "단기 기본", "장기 기본", "타당 범위"),
-                    c("Elasticity", "Current", "SR default", "LR default", "Plausible range"))
-    tbl_ui(add_status(df, ELAST_TBL$상태[c(2, 3, 4, 5, 1)], lang()), "lrrrrl")
+      a = c(tr(r$label, r$label_en), tr("ηa 원유 수요 (계산)", "ηa raw milk demand (derived)")),
+      b = num(c(input$eps_s, input$eta_r, input$Sa, input$sigma, inp()$eta_farm), 2),
+      c = c(num(elast_values(), 2), tr("계산", "derived")),
+      d = c(num(elast_values("long"), 2), tr("계산", "derived")),
+      e = c(elasticity_ranges(), "–"))
+    names(df) <- tr(c("탄력성", "현재", "단기 기본", "장기 기본", "등록 범위"),
+                    c("Elasticity", "Current", "SR default", "LR default", "Recorded range"))
+    tbl_ui(add_status(df, c(elast_status(), derived_status()), lang()), "lrrrrl")
   })
-
 
   # ---- 후생 결과 ----
   output$welfare_title <- renderUI({
@@ -1206,7 +1216,7 @@ server <- function(input, output, session) {
       값 = c(s[[n]]$dPS, s[[n]]$dCS, -s[[n]]$G, s[[n]]$dW) * f)))
     df$항목 <- factor(df$항목, levels = rev(lv))
     df$기간 <- factor(df$기간, levels = rev(pl))
-    lim <- max(abs(df$값)) * 1.35
+    lim <- max(1, max(abs(df$값)) * 1.35)
     ggplot(df, aes(값, 항목, fill = 기간)) +
       geom_col(position = position_dodge(0.8), width = 0.74) +
       geom_vline(xintercept = 0, color = COL$ink, linewidth = 0.5) +
@@ -1222,45 +1232,46 @@ server <- function(input, output, session) {
                                  "Bar chart comparing welfare changes by stakeholder under short- and long-run default elasticities."))), input$policy_price, input$Sa, input$sigma, input$Pv, input$payer, lang(), dark(), cache = PLOT_CACHE)
 
   # ---- 실제 시장 대조 ----
-  # 모형은 2013년 실제 연동제 가격과 단기·장기 기본 탄력성으로 계산한다 (사이드바의 가격과 무관)
+  # 모형은 2013년 실제 연동제 가격과 단기·장기 기본 탄력성으로 계산한다 (사이드바의 가격과 무관).
+  # 관측값은 research.csv(q2014, 2-2, 2-4-pre/post)에서 market_observations()로 가져온다.
   reality <- reactive({
-    q13 <- TREND$qty[TREND$year == 2013]; q14 <- TREND$qty[TREND$year == 2014]
     sr <- run_preset("SR", BASE$P_policy); lr <- run_preset("LR", BASE$P_policy)
-    list(act = (q14 / q13 - 1) * 100, sr = (sr$Qs / q13 - 1) * 100, lr = (lr$Qs / q13 - 1) * 100,
+    obs <- market_observations()
+    list(act = obs[1], stock = obs[2], retail_act = obs[3],
+         sr = (sr$Qs / BASE$Q0 - 1) * 100, lr = (lr$Qs / BASE$Q0 - 1) * 100,
          stock_sr = sr$stock, stock_lr = lr$stock, retail = sr$retail_pct)
   })
-  # 단기와 장기 화면에는 한 줄 요약만 두고 자세한 비교는 실제 시장 대조로 보낸다
-  output$reality_bar <- renderUI({
-    v <- reality(); lg <- lang(); f <- function(x) paste0(sgn(x, 1), "%")
-    div(class = "note-bar",
-        div(class = "note-title", tr("실제와 비교", "Reality check")),
-        kv_inline(list(c("2014년 실제 생산량 변화", f(v$act), "Actual 2014 output change", f(v$act)),
-                       c("모형 단기", f(v$sr), "Model, short run", f(v$sr)),
-                       c("모형 장기", f(v$lr), "Model, long run", f(v$lr))), lg = lg),
-        tags$a(href = "#", class = "note-link js-go", `data-tab` = "welfare", `data-subtab` = "sub_welfare:reality",
-               tr("실제 시장 대조에서 자세히 보기 →", "See the full reality check →")))
-  })
   output$reality_tbl <- renderUI({
-    v <- reality(); lg <- lang()
-    f <- function(x) paste0(sgn(x, 1), "%")
-    na <- tr("미입력", "Not entered")
-    st <- REALITY$stock; rt <- REALITY$retail
+    lg <- lang()
+    reference_run <- function(horizon) {
+      e <- ELAST_PRESET[[horizon]]
+      simulate(make_inp(BASE$P_policy, e$eta_r, e$eps_s, Sa = ELAST_DEFAULT$Sa,
+                        sigma = ELAST_DEFAULT$sigma))
+    }
+    sr <- reference_run("SR"); lr <- reference_run("LR")
+    r <- research(c("q2014", "2-2", "2-4"))
+    observed <- market_observations()
+    fmt_pct <- function(x) if (is.na(x)) tr("원자료 확인 필요", "Primary source pending") else paste0(sgn(x, 1), "%")
+    fmt_kt <- function(x) if (is.na(x)) tr("원자료 확인 필요", "Primary source pending") else paste0(num(x, 1), tr("천 톤", " kt"))
+    model <- function(x) c(fmt_pct(100 * (x$Qs / BASE$Q0 - 1)), fmt_kt(x$stock), fmt_pct(x$retail_pct))
+    # 소매가 관측은 인상 전후 가격(2-4-pre, 2-4-post)으로 계산하므로 시점과 출처도 그 행에서 가져온다
+    rp <- research("2-4-post")
     df <- data.frame(
-      a = tr(c("원유 생산량 변화 (2013 → 2014)", "남는 원유 (연간) · 실제는 2014년 재고 증가 (원유 환산)",
-               "흰 우유 소매가 변화율 · 실제는 서울우유 1L (2013.8)"),
-             c("Raw milk output change (2013 → 2014)", "Surplus milk (per year) · actual: 2014 stock increase (raw milk eq.)",
-               "White milk retail change · actual: Seoul Milk 1 L (Aug 2013)")),
-      b = c(f(v$sr), KT(v$stock_sr), f(v$retail)),
-      c = c(f(v$lr), KT(v$stock_lr), f(v$retail)),
-      d = c(f(v$act), if (is.na(st$value)) na else KT(st$value), if (is.na(rt$value)) na else f(rt$value)))
-    names(df) <- tr(c("지표", "모형 단기", "모형 장기", "실제"), c("Indicator", "Model, SR", "Model, LR", "Actual"))
-    tbl_ui(add_status(df, c("확인 완료", st$status, rt$status), lg), "lrrrl")
+      metric = tr(c("원유 생산량 변화", "잉여 원유 / 연말 재고 증가분", "흰 우유 소매가 변화 (서울우유 1L)"),
+                  c("Farm output change", "Model surplus / observed stock change", "White milk retail price change (Seoul Milk 1 L)")),
+      sr = model(sr), lr = model(lr),
+      obs = c(fmt_pct(observed[1]), fmt_kt(observed[2]), fmt_pct(observed[3])),
+      period = c("2013 → 2014", r$period[2], "2013.8.30"),
+      source = c(tr(r$source, r$source_en)[1:2], tr(rp$source, rp$source_en)))
+    names(df) <- tr(c("지표", "모형 단기", "모형 장기", "실제 관측", "관측 시점", "출처"),
+                    c("Measure", "Model SR", "Model LR", "Observed", "Observed period", "Source"))
+    tbl_ui(add_status(df, market_status(), lg), "lrrllll")
   })
   output$reality_read <- renderUI({
     v <- reality(); f <- function(x) paste0(sgn(x, 1), "%"); en <- lang() == "en"
     between <- function(x, a, b) x >= min(a, b) && x <= max(a, b)
     where <- function(ok) if (en) (if (ok) "<b>between</b>" else "<b>outside</b>") else (if (ok) "<b>사이</b>에 있습니다." else "<b>범위 밖</b>에 있습니다.")
-    st <- REALITY$stock$value; rt <- REALITY$retail$value
+    st <- v$stock; rt <- v$retail_act
     # 생산량과 재고는 모형의 단기·장기 범위와 비교하고, 소매가는 Sa 전가율로 계산한 모형 값과 비교한다
     lines <- list(
       if (en) paste0("Actual 2014 output change (<b>", f(v$act), "</b>) lies ", where(between(v$act, v$sr, v$lr)),
@@ -1287,7 +1298,7 @@ server <- function(input, output, session) {
   output$hh_rows <- renderUI({
     r <- res(); h <- r$household; lg <- lang()
     burden <- h$income_pct
-    mx <- max(burden, 1e-12)
+    mx <- max(burden, 1e-12, na.rm = TRUE)
     lab <- tr(c("저소득 가구", "고소득 가구"), c("Low-income", "High-income"))
     grp <- if (lg == "en") HOUSEHOLD_GROUP_EN else h$group
     rows <- lapply(seq_len(nrow(h)), function(i)
@@ -1309,17 +1320,16 @@ server <- function(input, output, session) {
   })
 
   output$sens_tbl <- renderUI({
-    # 공급탄력성 행: 단기 문헌 값, 중간, 장기 문헌 값
-    eps_grid <- c(ELAST_PRESET$SR$eps_s, 0.5, ELAST_PRESET$LR$eps_s)
+    eps_grid <- elasticity_grid(if (identical(input$run, "LR")) "LR" else "SR")
     dp_grid  <- c(50, 100, 150)
     m <- outer(eps_grid, dp_grid, Vectorize(function(e, d)
       simulate(make_inp(BASE$P0 + d, input$eta_r, e))$dW))
     cur_i <- which.min(abs(eps_grid - input$eps_s))
     cur_j <- which.min(abs(dp_grid - (input$policy_price - BASE$P0)))
     mx <- max(abs(m), 1e-9)
-    rlab <- tr(c("단기 문헌", "중간", "장기 문헌"), c("SR literature", "Middle", "LR literature"))
+    rlab <- if (length(eps_grid) == 3) tr(c("하한", "중간", "상한"), c("Lower", "Middle", "Upper")) else tr("기본값", "Default")
     clab <- tr(c("낮은 인상폭", "기준 인상폭", "높은 인상폭"), c("Small increase", "Base increase", "Large increase"))
-    tags$table(class = "sens2",
+    tagList(div(class = "mb-2", HTML(status_chip(research("3-1")$status, lang()))), tags$table(class = "sens2",
       tags$caption(class = "visually-hidden", tr("공급탄력성과 인상폭에 따른 사회 전체 후생 변화", "Total welfare change by supply elasticity and increase")),
       tags$thead(tags$tr(tags$th(scope = "col", tr("공급탄력성 \\ 인상폭", "Supply elasticity \\ increase")),
                          lapply(seq_along(dp_grid), function(j)
@@ -1329,21 +1339,29 @@ server <- function(input, output, session) {
                 lapply(seq_along(dp_grid), function(j)
                   tags$td(class = if (i == cur_i && j == cur_j) "cur",
                           style = sprintf("background: rgba(194,149,47,%.2f)", 0.08 + 0.42 * abs(m[i, j]) / mx),
-                          M(m[i, j])))))))
+                          M(m[i, j]))))))))
   })
 
   # ---- 정책과 시장 ----
   output$structure_tbl <- renderUI({
     lg <- lang()
-    df <- if (lg == "en") STRUCTURE_TBL_EN else STRUCTURE_TBL[, c("항목", "내용")]
-    tbl_ui(add_status(df, STRUCTURE_TBL$상태, lg), "lll")
+    r <- research(STRUCTURE_IDS)
+    detail <- ifelse(nzchar(r$value), paste(r$value, tr(r$unit, r$unit_en)),
+                     ifelse(nzchar(tr(r$note, r$note_en)), tr(r$note, r$note_en), tr("미입력", "Pending")))
+    df <- data.frame(item = tr(r$label, r$label_en), detail = detail)
+    names(df) <- tr(c("항목", "내용"), c("Item", "Detail"))
+    tbl_ui(add_status(df, r$status, lg), "lll")
   })
 
   output$baseline_tbl <- renderUI({
-    lg <- lang()
-    df <- if (lg == "en") cbind(BASELINE_TBL_EN[, c("Item", "Value", "Unit")], Year = BASELINE_TBL$연도, Source = BASELINE_TBL_EN$Source)
-          else BASELINE_TBL[, c("항목", "값", "단위", "연도", "출처")]
-    tbl_ui(add_status(df, BASELINE_TBL$상태, lg), "lrllll")
+    lg <- lang(); r <- research(BASELINE_IDS)
+    df <- data.frame(item = tr(r$label, r$label_en),
+      # 정수는 소수점 없이, 천 톤은 한 자리, 나머지는 두 자리로 보여 준다
+      value = mapply(function(x, u) research_fmt(x, if (is.finite(x) && abs(x - round(x)) < 1e-9) 0 else if (u == "천 톤") 1 else 2,
+                                                  mark = tr("미입력", "Pending")), research_num(BASELINE_IDS), r$unit),
+      unit = tr(r$unit, r$unit_en), period = r$period, source = tr(r$source, r$source_en))
+    names(df) <- tr(c("항목", "값", "단위", "시점", "출처"), c("Item", "Value", "Unit", "Period", "Source"))
+    tbl_ui(add_status(df, r$status, lg), "lrllll")
   })
 
   output$m2013_plot <- bindCache(renderPlot({
@@ -1434,27 +1452,34 @@ server <- function(input, output, session) {
     names(df) <- c(tr("방법", "Method"), "ΔW")
     df
   }, width = "100%", hover = TRUE, align = "lr")
-  output$research_tbl <- renderUI({
-    lg <- lang(); R <- RESEARCH_ITEMS
-    df <- data.frame(a = R$id, b = if (lg == "en") R$en else R$ko,
-                     c = if (lg == "en") R$who_en else R$who, d = if (lg == "en") R$where_en else R$where)
-    names(df) <- tr(c("번호", "조사 항목", "담당", "앱 위치"), c("No.", "Item", "Owner", "Where in the app"))
-    tbl_ui(add_status(df, R$상태, lg), "lllll")
-  })
   output$source_tbl <- renderUI({
-    lg <- lang()
-    df <- if (lg == "en") SOURCES_TBL_EN else SOURCES_TBL[, c("자료", "기관")]
-    tbl_ui(add_status(df, SOURCES_TBL$상태, lg), "lll")
+    lg <- lang(); r <- RESEARCH
+    counts <- table(factor(r$status, levels = RESEARCH_STATES))
+    df <- data.frame(id = r$id, label = tr(r$label, r$label_en),
+      value = ifelse(nzchar(r$value), r$value, "–"), unit = tr(r$unit, r$unit_en),
+      period = r$period, stage = tr(r$stage, r$stage_en),
+      source = ifelse(nzchar(r$url) & grepl("^https?://", r$url),
+        sprintf('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+                htmltools::htmlEscape(r$url, attribute = TRUE), htmltools::htmlEscape(tr(r$source, r$source_en))),
+        htmltools::htmlEscape(tr(r$source, r$source_en))),
+      accessed = r$accessed, note = tr(r$note, r$note_en))
+    names(df) <- tr(c("번호", "자료", "값", "단위", "시점", "시장 단계", "출처", "조회일", "비고"),
+                    c("ID", "Data", "Value", "Unit", "Period", "Market stage", "Source", "Accessed", "Note"))
+    tagList(div(class = "mb-2", lapply(names(counts), function(st)
+      span(class = "me-2", HTML(status_chip(st, lg)), paste0(" ", counts[[st]])))),
+      tbl_ui(add_status(df, r$status, lg), "llllllllll", html_cols = tr("출처", "Source")))
   })
   output$elast_tbl <- renderUI({
-    lg <- lang(); e <- ELAST_TBL
-    df <- if (lg == "en")
-      data.frame(Symbol = ELAST_TBL_EN$Symbol, `Short run` = sub("(계산)", "(derived)", e$단기, fixed = TRUE),
-                 `Long run` = sub("(계산)", "(derived)", e$장기, fixed = TRUE),
-                 `Plausible range` = sub("계산값", "Derived", e$`타당 범위`),
-                 Source = ELAST_TBL_EN$Source, `Market level` = ELAST_TBL_EN$Level, check.names = FALSE)
-    else e[, setdiff(names(e), "상태")]
-    tbl_ui(add_status(df, e$상태, lg), "lrrrlll")
+    lg <- lang(); r <- research(ELAST_IDS)
+    df <- data.frame(symbol = tr(r$label, r$label_en),
+       sr = num(elast_values(), 2), lr = num(elast_values("long"), 2),
+       range = elasticity_ranges(),
+       source = ifelse(nzchar(tr(r$source, r$source_en)), tr(r$source, r$source_en), tr("미입력", "Pending")),
+       note = tr(r$note, r$note_en),
+       level = tr(r$stage, r$stage_en))
+    names(df) <- tr(c("기호", "단기", "장기", "등록 범위", "출처", "비고", "시장 수준"),
+                    c("Symbol", "Short run", "Long run", "Recorded range", "Source", "Note", "Market level"))
+    tbl_ui(add_status(df, elast_status(), lg), "lrrrllll")
   })
 }
 

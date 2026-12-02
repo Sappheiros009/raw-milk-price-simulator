@@ -467,6 +467,16 @@
       var checked = document.querySelector('input[name="lang"]:checked');
       applyLang(checked ? checked.value : 'ko');
       sendTheme();   // 다크 모드로 시작했으면 그래프도 처음부터 어둡게 그린다
+      var params = new URLSearchParams(window.location.search);
+      try {
+        if (!params.has('demo') && window.top !== window) {
+          params = new URLSearchParams(window.top.location.search);
+        }
+      } catch (err) { /* Standalone or cross-origin embedding. */ }
+      var demo = params.get('demo');
+      if (['introduction', 'pre', 'increase', 'processor'].indexOf(demo) !== -1) {
+        Shiny.setInputValue('demo_preset', demo, { priority: 'event' });
+      }
     });
   }
 })();

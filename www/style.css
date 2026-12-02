@@ -78,8 +78,10 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, [tabindex]:focus-visi
   color: var(--muted) !important; font-weight: 500; font-size: 15px; }
 .navbar .nav-link::after { display: none !important; }
 .navbar .nav-link .nav-chev { width: 13px; height: 13px; flex: none; transition: transform var(--t-2) var(--ease); }
-.navbar .nav-link.active { color: var(--accent) !important; font-weight: 600; }
-.navbar .nav-item:hover > .nav-link, .navbar .nav-link:focus-visible { color: var(--ink) !important; }
+.navbar .nav-link { transition: box-shadow .15s ease, color .15s ease; }
+/* 현재 탭: 밑줄 없이 강조색 굵은 글자로만 표시. 밑줄은 마우스를 올린 탭에만 (PR #11) */
+.navbar .nav-link.active { color: var(--accent) !important; font-weight: 700; box-shadow: none; }
+.navbar .nav-item:hover > .nav-link, .navbar .nav-link:focus-visible { color: var(--ink) !important; box-shadow: inset 0 -2px 0 var(--accent) !important; }
 .navbar .nav-item:hover > .nav-link.active { color: var(--accent) !important; }
 .navbar .nav-item.has-mega:hover > .nav-link .nav-chev { transform: rotate(180deg); }
 /* 펼친 메뉴의 열 위에 있을 때는 그 열의 탭도 같은 방식으로 표시한다 */
@@ -162,15 +164,17 @@ a:focus-visible, button:focus-visible, .btn:focus-visible, [tabindex]:focus-visi
   box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: background-color .15s, color .15s; }
 .bslib-sidebar-layout > .collapse-toggle:hover { background: var(--brand-50); color: var(--brand-900); border-color: var(--brand-600); }
 /* 화살표는 숨기되 display:none으로 없애지 않는다: bslib가 이 아이콘의 회전 애니메이션이 끝나는 것을 보고 열림 상태를 갱신한다 */
-.bslib-sidebar-layout > .collapse-toggle > .collapse-icon { position: absolute; opacity: 0; pointer-events: none; }
+/* 화살표는 어떤 상태(마우스 올림 포함)에서도 보이지 않게 한다. 지우지는 않는다: bslib가 이 아이콘의 애니메이션 종료로 열림 상태를 갱신한다 */
+.bslib-sidebar-layout > .collapse-toggle > .collapse-icon,
+.bslib-sidebar-layout > .collapse-toggle:hover > .collapse-icon { position: absolute; opacity: 0 !important; visibility: hidden; pointer-events: none; }
 .bslib-sidebar-layout > .collapse-toggle::before { content: ""; flex: none; width: 18px; height: 14px;
   background: linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat,
               linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
               linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat; }
 /* 닫힌 상태: 아이콘 옆에 '설정' 글자를 붙여 무엇을 여는 버튼인지 알린다 */
-.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle { width: auto; padding: 0 var(--sp-3); white-space: nowrap;
+.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle { width: 40px; padding: 0; white-space: nowrap;
   left: var(--sp-3) !important; right: auto !important; }
-.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle::after { content: "설정"; font-size: var(--fs-sm); font-weight: 700; }
+.bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle::after { content: none; }
 /* 열린 상태에서 제목이 버튼 밑으로 들어가지 않게 */
 .side-head { padding-right: 44px; }
 
@@ -808,3 +812,6 @@ body.sd-open { overflow: hidden; }
 [data-theme="dark"] .sd-backdrop { background: rgba(0, 0, 0, 0.6); }
 /* 테마를 바꿀 때 바탕과 글자가 한 번에 부드럽게 바뀐다 */
 body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: background-color var(--t-2) var(--ease), color var(--t-2) var(--ease), border-color var(--t-2) var(--ease); }
+/* 왼쪽 메뉴 앞 여백 줄이기: 가운데 영역의 왼쪽 안쪽 여백을 줄이고 메뉴 항목 여백도 맞춘다 */
+.bslib-sidebar-layout > .main { padding-left: var(--sp-4) !important; }
+.tab-shell { gap: var(--sp-5); }
