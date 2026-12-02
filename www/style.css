@@ -882,3 +882,9 @@ body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: b
 /* 7) 서브 항목을 한 페이지에 이어 붙인다: 구간 사이에 여백과 가는 선을 둬 다음 항목으로 넘어간 것이 보이게 */
 .subpage-section + .subpage-section { margin-top: var(--sp-7); padding-top: var(--sp-6); border-top: 1px solid var(--line); }
 .subpage-section > .hero { margin-top: 0; }
+
+/* 왼쪽 목록의 현재 항목: 칸 전체를 초록으로 채우고 흰 글자 (참고: 공공기관 누리집의 선택 메뉴) */
+.lnb-item.active, .lnb-item.active:hover {
+  background: var(--brand-800) !important; color: #FFFFFF !important; font-weight: 700;
+  box-shadow: none !important; border-radius: var(--r-sm); transform: none; }
+[data-theme="dark"] .lnb-item.active, [data-theme="dark"] .lnb-item.active:hover { background: #2E7D5B !important; color: #FFFFFF !important; }
