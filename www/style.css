@@ -815,3 +815,35 @@ body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: b
 /* 왼쪽 메뉴 앞 여백 줄이기: 가운데 영역의 왼쪽 안쪽 여백을 줄이고 메뉴 항목 여백도 맞춘다 */
 .bslib-sidebar-layout > .main { padding-left: var(--sp-4) !important; }
 .tab-shell { gap: var(--sp-5); }
+
+/* =====================================================================
+   상단 넓은 메뉴 다듬기
+   ===================================================================== */
+/* 1) 마우스를 올린 탭의 열(연두색 영역) 위쪽 전체에 줄을 긋는다 (열 위에 있을 때도 같게) */
+.navbar:has(.nav-item[data-tab="sim"]:hover) .mega-col[data-tab="sim"],
+.navbar:has(.nav-item[data-tab="welfare"]:hover) .mega-col[data-tab="welfare"],
+.navbar:has(.nav-item[data-tab="market"]:hover) .mega-col[data-tab="market"],
+.navbar:has(.nav-item[data-tab="method"]:hover) .mega-col[data-tab="method"],
+.mega-col:hover { box-shadow: inset 0 3px 0 var(--brand-600); }
+
+/* 2) 항목에 마우스를 올려도 옆으로 밀리거나 커지지 않고 왼쪽 줄만 생긴다 */
+.nav-mega .nav-drop-item:hover, .nav-mega .nav-drop-item:focus-visible {
+  transform: none !important; box-shadow: inset 3px 0 0 var(--brand-600); font-weight: inherit; }
+
+/* 3) 스크롤을 내리면 상단 바가 50% 투명해지고, 그 아래로 지나가는 내용이 흐리게 비친다.
+   내용이 상단 바 밑을 지나가도록 상단 바를 화면 위에 띄우고(fixed), 각 영역의 시작을 바 높이만큼 내린다 */
+:root { --bar-h: 66px; }
+.bslib-page-navbar > .navbar { position: fixed !important; top: 0; left: 0; right: 0; z-index: 1040;
+  transition: background-color var(--t-3) var(--ease), backdrop-filter var(--t-3) var(--ease), box-shadow var(--t-3) var(--ease); }
+.bslib-page-navbar > .navbar.scrolled { background: color-mix(in srgb, var(--surface) 50%, transparent) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--line) 70%, transparent); }
+.bslib-page-navbar .bslib-sidebar-layout > .main { padding-top: calc(var(--bar-h) + var(--sp-5)) !important; }
+.bslib-page-navbar .bslib-sidebar-layout > .sidebar > .sidebar-content { padding-top: calc(var(--bar-h) + var(--sp-5)) !important; }
+.bslib-page-navbar .bslib-sidebar-layout > .collapse-toggle { top: calc(var(--bar-h) + var(--sp-3)) !important; }
+[id^="sec-"] { scroll-margin-top: calc(var(--bar-h) + var(--sp-5)); }
+
+/* 4) 다크 모드: 그림 아이콘을 흰색으로. 그림에 흰 바탕이 있어 통째로 희게 하면 네모가 되므로,
+   색을 뒤집어(흰 바탕 → 검정, 진한 선 → 밝은 선) 화면 혼합(screen)으로 검정을 지운다 */
+[data-theme="dark"] .art { filter: invert(1) grayscale(1) brightness(1.5) contrast(1.4); mix-blend-mode: screen; }
+[data-theme="dark"] .kpi-icon, [data-theme="dark"] .policy-icon { background: rgba(255, 255, 255, 0.06) !important; }
