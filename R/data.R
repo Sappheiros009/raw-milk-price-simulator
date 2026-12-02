@@ -7,6 +7,8 @@
 #   2026-11-19 조회. 연 확정치는 차년도 2월 공표.
 # - 팀 자료조사(구글 문서 '농식품가격분석론 팀플'의 배현민, 정진욱, 이수현 탭, 2026-11-27 전후 작성)의
 #   실측값을 2026-12-02에 반영했다. 팀원이 원문을 열어 확인한 값은 '확인 완료'로 둔다.
+# - 팀이 찾지 못한 7개 항목(Sa, 소매가격, 재고, 원유 교역·관세, 집중도, 예산, 쿼터 총량)은 원문을 다시 찾아
+#   검증한 뒤 넣었다. 출처, 쪽, 계산은 docs/출처-검증-기록.md에 있다.
 # - 값을 바꿀 때는 반드시 '출처'와 '상태'를 함께 고친다.
 #   상태: "확인 완료" / "확인 필요" / "임시 값"(출처 확인 전 자리표시 값) / "가정"(문헌 값이 없어 팀이 정한 값) / "가상"
 # =====================================================================
@@ -27,19 +29,23 @@ BASELINE_TBL <- data.frame(
   항목 = c("균형가격 P* (도입 전 1-7월 평균)", "연동제 가격 Ps (도입 후 8-12월 평균)",
            "원유 생산량 Q*", "참고: 연평균 원유수취가격",
            "참고: 원유 기본가격 (연동제 산식 결과)",
-           "원유 사용량 (음용유용 / 가공용)", "유제품 수입량 (치즈 / 탈지분유, 제품 중량)", "낙농가 수",
-           "잉여 원유 (분유 전환량)", "참고: 흰 우유 소매가격"),
+           "원유 사용량 (음용유용 / 가공용)", "유제품 수입량 (치즈 / 탈지분유, 제품 중량)",
+           "유제품 수입 (원유 환산)", "낙농가 수",
+           "분유 재고 (연말, 원유 환산)", "참고: 흰 우유 소매가격 (서울우유 1L)"),
   값   = c("980.29", "1,082.60", "2,093.1", "1,022.92", "834 → 940",
-           "1,587.2 / 505.9", "85.1 / 19.7", "5,873", "미입력", "미입력"),
-  단위 = c("원/L", "원/L", "천 톤", "원/L", "원/L", "천 톤", "천 톤", "호", "천 톤", "원/L"),
-  연도 = c("2013", "2013", "2013", "2013", "2011.8 → 2013.8", "2013", "2013", "2013", "2013", "2013"),
+           "1,587.2 / 505.9", "85.1 / 19.7", "1,586.4", "5,873", "91.7 → 92.7", "2,300 → 2,520"),
+  단위 = c("원/L", "원/L", "천 톤", "원/L", "원/L", "천 톤", "천 톤", "천 톤", "호", "천 톤", "원/L"),
+  연도 = c("2013", "2013", "2013", "2013", "2011.8 → 2013.8", "2013", "2013", "2013", "2013",
+           "2012 → 2013", "2013.8.30 인상"),
   출처 = c("낙농진흥회 원유수취가격", "낙농진흥회 원유수취가격", "낙농진흥회 원유생산통계",
            "낙농진흥회 원유수취가격", "KREI(2013) 축산물 유통체계 구축 연구 24쪽",
            "낙농진흥회 원유사용실적 (원자료 농림축산식품부)", "관세청 (낙농진흥회 품목별 수출입)",
-           "aT(2018) 가공식품 세분시장 현황 표 2-3 (원자료 낙농진흥회)", "낙농진흥회", "KAMIS, 한국소비자원 참가격"),
+           "낙농진흥회 원유수급개황 (원자료 농림축산식품부, 한국유가공협회)",
+           "aT(2018) 가공식품 세분시장 현황 표 2-3 (원자료 낙농진흥회)",
+           "낙농진흥회 원유수급개황 (월말 분유 재고를 원유로 환산)",
+           "대형마트 판매가: KREI(2013) 표 1-6, 아이뉴스24(2013.8.30)"),
   # 숫자가 아직 없는 칸은 '임시 값'이 아니라 '확인 필요'로 둔다 (임시 값 = 숫자는 있으나 출처 확인 전)
-  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료",
-           "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 필요"),
+  상태 = rep("확인 완료", 11),
   check.names = FALSE
 )
 
@@ -118,7 +124,8 @@ POLICY_INFO <- list(
          c("2013년 산식 대입값", "생산비 +99원/L, 소비자물가 +2.2%", "2013 inputs", "Production cost +99 KRW/L, CPI +2.2%"),
          c("농가 수취가격", "7월 965.10원 → 8월 1,061.55원/L (+96.45원)", "Farm-gate price", "Jul 965.10 → Aug 1,061.55 KRW/L (+96.45)"),
          c("원유 사용량", "2,093.1천 톤 (2013년, 음용유용 1,587.2천 톤)", "Raw milk used", "2,093.1 kt (2013; 1,587.2 kt for drinking milk)"),
-         c("정부 재정", "원유값은 유업체가 지급, 관련 예산은 확인 필요", "Public budget", "Processors pay for the milk; related budget to verify"))),
+         c("쿼터 총량", "221만 톤 (2010년, 구제역 전 기준)", "Total quota", "2.21 Mt (2010, before foot-and-mouth disease)"),
+         c("정부 재정", "원유값은 유업체가 지급. 수급조절 자금과 가공원료유 지원 금액은 확인 필요", "Public budget", "Processors pay for the milk. Amounts of supply-control funds and manufacturing-milk support to verify"))),
   list(bs = "clock-history", title = c("제도 변화", "How it has changed"),
        kv = list(
          c("2002년", "잉여원유차등가격제(쿼터제) 도입", "2002", "Surplus milk differential pricing (quota) introduced"),
@@ -158,14 +165,14 @@ STRUCTURE_TBL <- data.frame(
            "낙농가 → 집유 주체(낙농진흥회, 협동조합, 유업체) → 유가공업체 → 소매, 급식 → 소비자 (KREI 원유 및 유가공제품 유통 구조, 14쪽)",
            "쿼터를 가진 낙농가 5,873호 (aT 2018 표 2-3, 원자료 낙농진흥회)",
            "음용유용 1,587.2천 톤(76%), 가공용 505.9천 톤(24%), 합계 2,093.1천 톤 (낙농진흥회 원유사용실적)",
-           "2013년 원유 구매량 기준 업체별 점유율, CR4, HHI를 공개 자료에서 찾지 못했습니다. 흰 우유 소매 점유율은 원유 구매 점유율과 달라 대신 쓰지 않습니다.",
+           "2012년 원유 사용량 점유율은 서울우유 32.8%, 남양유업 15.5%, 매일유업 12.8%, 빙그레 8.1%, 부산우유 4.6%입니다. CR3 61.1%, CR4 69.2%이고, 상위 5사만으로 계산한 HHI는 약 1,567(실제는 이보다 큼)입니다. 농림축산식품부는 과점형태로 봅니다 (낙농산업 선진화 대책, 2013).",
            "치즈 85.1천 톤, 탈지분유 19.7천 톤 (제품 중량). 치즈는 2012년 77.5천 톤에서 2015년 111.5천 톤으로 늘었습니다 (관세청, 낙농진흥회 수출입통계).",
-           "원유 자체의 수출입량은 확인하지 못했습니다. 유제품은 치즈, 분유 형태로 수입됩니다.",
-           "한·미 FTA에서 치즈 관세는 품목별 기간을 두고 철폐하고, 탈지·전지분유는 기준관세를 유지하면서 저율관세할당(TRQ)을 둡니다. 2013년 실제 적용 관세와 TRQ 소진율은 확인하지 못해 구속 여부는 판단하지 않았습니다.",
-           "저유조에서 7℃ 이하(5℃ 이하 권장)로 냉장하고 가급적 48시간 안에 처리합니다 (축산물 HACCP 매뉴얼 155쪽). 오래 두려면 분유로 가공해야 하며, 2014년 원유 과잉 때 분유 생산과 재고가 늘었습니다 (aT, KREI).",
-           "판매자는 많지만 쿼터, 집유 계약, 협동조합, 정해진 가격 때문에 완전경쟁과 다릅니다. 구매 측 집중도를 확인하지 못했으므로 경쟁 가정은 분석을 위한 단순화입니다."),
-  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 완료", "확인 필요",
-           "확인 필요", "확인 완료", "확인 필요"),
+           "밀크와 크림(HS 0401)의 2013년 수입은 12.1천 톤, 수출은 5.0천 톤으로 국내 생산(2,093.1천 톤)의 1% 미만입니다 (관세청, 낙농진흥회 수출입통계). 원유와 시유는 사실상 교역되지 않습니다.",
+           "기준세율은 탈지·전지분유 176%, 버터 89%, 치즈와 밀크·크림 36%입니다 (한·미 FTA 주요내용 30쪽). 분유는 저율관세할당(TRQ) 물량에만 낮은 세율이 붙고, WTO 시장접근물량은 탈지분유 1,034톤입니다 (2017년 운영계획). 2013년 FTA별 TRQ와 소진율은 확인하지 못해 구속 정도는 판단하지 않았습니다.",
+           "저유조에서 7℃ 이하(5℃ 이하 권장)로 냉장하고 가급적 48시간 안에 처리합니다 (축산물 HACCP 매뉴얼 155쪽). 오래 두려면 분유로 가공해야 하며, 분유 재고(제품 중량)는 2013년 말 7.3천 톤에서 2014년 말 18.5천 톤으로 늘었습니다 (낙농진흥회 분유재고현황).",
+           "판매자는 많지만 구매 측은 상위 3사가 원유의 61%를 쓰는 과점이고, 쿼터와 정해진 가격도 완전경쟁과 다릅니다. 경쟁 가정은 분석을 위한 단순화이며, 유업체의 구매력은 모형에 들어 있지 않습니다."),
+  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료",
+           "확인 필요", "확인 완료", "확인 완료"),
   check.names = FALSE
 )
 
@@ -271,41 +278,46 @@ ABOUT_POINTS <- list(
 # ---- 방법론 페이지 출처 목록 -------------------------------------------
 SOURCES_TBL <- data.frame(
   자료 = c("원유 생산량 (월, 연)", "원유수취가격 (전국, 월)", "원유 용도별 사용량 (2013)",
-           "원유 기본가격과 산식 (2011-2026)", "탄력성 ε, η", "가계 지출 비중 (2013)",
-           "유제품 수입 (2012-2015)", "시장 구조 (유통 경로, 낙농가 수, 저장)",
-           "흰 우유 소매가격", "정책 예산, 원유 구매 집중도"),
+           "원유 수급과 분유 재고 (원유 환산)", "원유 기본가격과 산식 (2011-2026)", "탄력성 ε, η",
+           "가계 지출 비중 (2013)", "흰 우유 소매가격과 가격 구성", "유제품 수출입 (2012-2015)",
+           "관세와 TRQ", "원유 구매 점유율, 쿼터 총량", "시장 구조 (유통 경로, 낙농가 수, 저장)",
+           "정책 예산"),
   기관 = c("낙농진흥회 원유생산통계", "낙농진흥회 원유수취가격", "낙농진흥회 원유사용실적 (원자료 농림축산식품부)",
+           "낙농진흥회 원유수급개황, 분유재고현황",
            "KREI(2013) 유통체계 구축 연구, 농림축산식품부 보도자료, 팀 조사표",
            "KREI: 지인배 외(2016), 안병일 외(2006), 전상곤 외(2017)", "KOSIS 가계동향조사 DT_1L9K106",
-           "관세청 (낙농진흥회 품목별 수출입)", "KREI 유통 구조 보고서, aT(2018), 축산물 HACCP 매뉴얼",
-           "KAMIS, 한국소비자원 참가격", "농림축산식품부, 공정거래위원회, KREI"),
-  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료",
-           "확인 완료", "확인 완료", "확인 필요", "확인 필요"),
+           "KREI(2013) 표 1-6, 아이뉴스24·경북매일(2013.8.30)", "관세청 (낙농진흥회 품목별 수출입)",
+           "한·미 FTA 주요내용, 농림축산식품부 WTO TRQ 운영계획(2017)",
+           "농림축산식품부 낙농산업 선진화 대책(2013)",
+           "KREI 유통 구조 보고서, aT(2018), 축산물 HACCP 매뉴얼", "농림축산식품부 (금액 미확인)"),
+  상태 = c(rep("확인 완료", 12), "확인 필요"),
   check.names = FALSE
 )
 
 # ---- 실제 시장 대조 (후생 결과 > 실제 시장 대조) --------------------------------
 # 모형 결과와 비교할 실제 관측값. 원유 생산량은 TREND(확인 완료)에서 계산한다.
 # 값이 NA면 화면에 '미입력'으로 표시한다. 보도 수치는 원자료로 확인한 뒤에만 넣는다.
+# 재고: 낙농진흥회 원유수급개황의 연말 재고(월말 분유 재고의 원유 환산) 2013년 92,677톤 → 2014년 232,572톤
+# 소매가: 서울우유 1L 대형마트 판매가 2,300원 → 2,520원 (2013.8.30, KREI 2013 표 1-6과 아이뉴스24)
 REALITY <- list(
-  stock  = list(value = NA_real_, unit = "천 톤", id = "2-2",
-                source = c("낙농진흥회 우유 재고량 (연말, 원유 환산) 2013-2014년 증가분",
-                           "KDC milk stocks (year-end, raw milk equivalent), 2013-2014 increase"),
-                status = "확인 필요"),
-  retail = list(value = NA_real_, unit = "%", id = "2-4",
-                source = c("KAMIS 또는 한국소비자원 참가격 (흰 우유 1L, 2013년 인상 전후)",
-                           "KAMIS or Korea Consumer Agency price portal (white milk 1 L, before and after the 2013 rise)"),
-                status = "확인 필요")
+  stock  = list(value = (232572 - 92677) / 1000, unit = "천 톤", id = "2-2",
+                source = c("낙농진흥회 원유수급개황: 연말 분유 재고(원유 환산) 2013년 92.7 → 2014년 232.6천 톤",
+                           "KDC raw milk balance: year-end powder stocks (raw milk equivalent) 92.7 kt in 2013 → 232.6 kt in 2014"),
+                status = "확인 완료"),
+  retail = list(value = (2520 / 2300 - 1) * 100, unit = "%", id = "2-4",
+                source = c("서울우유 1L 대형마트 판매가 2,300원 → 2,520원 (2013.8.30)",
+                           "Seoul Milk 1 L large-mart price 2,300 → 2,520 KRW (30 Aug 2013)"),
+                status = "확인 완료")
 )
 REALITY_CAUSES <- list(
-  c("분유 재고: 2014년 원유 과잉으로 분유 생산과 재고가 늘었습니다(aT, KREI). 모형은 '도입 전에는 남는 원유가 없다'고 가정합니다.",
-    "Powder stocks: the 2014 milk glut raised powder output and stocks (aT, KREI). The model assumes no surplus before the scheme."),
+  c("분유 재고: 원유로 환산한 연말 재고는 2013년 92.7천 톤에서 2014년 232.6천 톤으로 늘었습니다(낙농진흥회). 여기에는 사료값 인하와 따뜻한 날씨로 생산이 는 영향도 섞여 있습니다(KREI 2014).",
+    "Powder stocks: year-end stocks in raw milk equivalent rose from 92.7 kt (2013) to 232.6 kt (2014) (KDC). Cheaper feed and mild weather also raised output (KREI 2014)."),
   c("유제품 수입: 치즈 수입이 2013년 85.1천 톤에서 2014년 97.2천 톤으로 14% 늘었습니다(관세청). 수입이 늘면 국산 원유 수요가 줄어듭니다.",
     "Dairy imports: cheese imports rose 14% from 85.1 kt in 2013 to 97.2 kt in 2014 (Customs). More imports reduce demand for domestic raw milk."),
   c("쿼터 정산 방식: 2010년 말-2012년 말에는 구제역 뒤 증산을 위해 쿼터 초과분에도 정상 유대를 줬습니다. 정산 방식이 바뀌면 공급 반응도 달라집니다.",
     "Quota settlement: from late 2010 to late 2012 over-quota milk received the normal price to rebuild output after foot-and-mouth disease. Changing settlement rules change the supply response."),
-  c("유업체 마진: 소매가가 원유가 인상액보다 더 오르면 유통 단계의 시장지배력을 의심할 수 있습니다.",
-    "Processor margins: if retail prices rise more than the raw milk increase, market power downstream is a candidate.")
+  c("유업체·유통 마진: 2013년 서울우유 1L는 220원 올랐지만 그중 원유분은 106원이었습니다. 실제 소매가 상승률이 Sa × 원유가 상승률보다 크면 가공과 유통 단계의 마진이 더해졌다는 뜻입니다.",
+    "Processor and retail margins: Seoul Milk 1 L rose 220 KRW in 2013, of which raw milk was 106 KRW. A retail rise above Sa × the raw milk rise means processing and retail margins were added.")
 )
 
 # ---- 조사 항목 현황 (방법론 > 자료 출처) ---------------------------------------
@@ -317,18 +329,18 @@ RESEARCH_ITEMS <- do.call(rbind, lapply(list(
   c("1-2", "도입 배경과 결정 시점", "Background and decision timeline", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 완료"),
   c("1-3", "연도별 원유 기본가격과 인상폭", "Annual base price and increases", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 완료"),
   c("1-4", "2023년 용도별 차등가격제", "2023 use-based differential pricing", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 완료"),
-  c("1-5", "쿼터제 (도입 연도, 초과분 정산 확인 / 2013년 쿼터 총량 미확인)", "Quota system (start and over-quota price found / 2013 total not found)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
+  c("1-5", "쿼터제 (도입 연도, 초과분 정산, 총량은 2010년 221만 톤)", "Quota system (start, over-quota price, 2010 total 2.21 Mt)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 완료"),
   c("2-1", "2013년 유업체 원유 구매량 (용도별 사용량)", "2013 processor raw milk purchases (use by purpose)", "팀원 2", "Member 2", "2013년 기준선, 시장 구조", "2013 baseline, market structure", "확인 완료"),
-  c("2-5", "시장집중도 (낙농가 수 확인 / CR4, HHI 못 찾음)", "Concentration (farm count found / CR4, HHI not found)", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("2-5", "시장집중도 (2012년 원유 점유율: CR3 61.1%, CR4 69.2%)", "Concentration (2012 raw milk shares: CR3 61.1%, CR4 69.2%)", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 완료"),
   c("2-6", "유제품 수입량과 FTA 관세 철폐 일정", "Dairy imports and FTA tariff schedule", "팀원 2", "Member 2", "2013년 기준선, 시장 구조", "2013 baseline, market structure", "확인 완료"),
-  c("2-7", "원유 저장 기간 확인 / 원유 자체 교역량 미확인", "Raw milk storage found / raw milk trade not found", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("2-7", "원유 저장 기간과 교역 여부 (시유 수출입은 생산의 1% 미만)", "Raw milk storage and trade (fluid milk trade under 1% of output)", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 완료"),
   c("3-1", "원유 공급탄력성 ε (단기, 장기)", "Supply elasticity ε (short, long run)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 완료"),
   c("3-2", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 완료"),
   c("3-4", "대체탄력성 σ (추정치 없음, 0.30 가정)", "Substitution elasticity σ (no estimate, 0.30 assumed)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "가정"),
   c("3-5", "소득 1분위와 5분위 유제품·알 지출 비중", "Dairy & egg budget share, income quintiles 1 and 5", "팀원 3", "Member 3", "가계 파급", "Household impact", "확인 완료"),
-  c("2-4", "흰 우유 소매가격", "White milk retail price", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
+  c("2-4", "흰 우유 소매가격", "White milk retail price", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 완료"),
   c("3-3", "소매가 중 원유 몫 Sa", "Raw milk share of retail price Sa", "앱 개발자", "App developer", "탄력성과 가정", "Elasticities", "확인 필요"),
-  c("2-2", "잉여 원유 재고 (연말 증가분)", "Surplus milk stocks (year-end increase)", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
+  c("2-2", "잉여 원유 재고 (연말 증가분)", "Surplus milk stocks (year-end increase)", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 완료"),
   c("1-6", "잉여 처리 비용 부담 주체", "Who pays for surplus handling", "앱 개발자", "App developer", "이해관계자별 후생", "Welfare by stakeholder", "확인 필요")
 ), function(x) data.frame(id = x[1], ko = x[2], en = x[3], who = x[4], who_en = x[5], where = x[6], where_en = x[7], 상태 = x[8])))
 

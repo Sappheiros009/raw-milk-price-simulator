@@ -23,12 +23,12 @@ STRUCTURE_TBL_EN <- data.frame(
              "Farms → collectors (Korea Dairy Committee, co-ops, processors) → processors → retail, school meals → consumers (KREI raw milk marketing structure, p. 14)",
              "5,873 quota-holding dairy farms (aT 2018, Table 2-3, from KDC)",
              "Drinking milk 1,587.2 kt (76%), manufacturing 505.9 kt (24%), total 2,093.1 kt (KDC raw milk use)",
-             "No public 2013 processor shares, CR4 or HHI for raw milk purchases were found. Retail white milk shares differ from raw milk purchase shares and are not used instead.",
+             "2012 shares of raw milk use: Seoul Milk 32.8%, Namyang 15.5%, Maeil 12.8%, Binggrae 8.1%, Busan Milk 4.6%. CR3 61.1%, CR4 69.2%; HHI from the top five alone is about 1,567 (the true HHI is higher). MAFRA calls it an oligopoly (dairy industry plan, 2013).",
              "Cheese 85.1 kt, skim milk powder 19.7 kt (product weight). Cheese rose from 77.5 kt in 2012 to 111.5 kt in 2015 (Customs, KDC trade statistics).",
-             "Imports and exports of raw milk itself were not verified. Dairy enters as cheese and powder.",
-             "Under the Korea-US FTA cheese tariffs are phased out over item-specific periods, while skim and whole milk powder keep the base tariff with a tariff-rate quota (TRQ). Applied 2013 tariffs and TRQ fill rates were not found, so whether the border measure binds is not judged.",
-             "Chilled at 7°C or below (5°C recommended) in farm tanks and processed within about 48 hours (livestock HACCP manual, p. 155). Long storage requires powder; powder output and stocks rose in the 2014 glut (aT, KREI).",
-             "Sellers are many, but quotas, collection contracts, co-ops and set prices differ from perfect competition. Buyer concentration was not found, so competition is a simplification for analysis."),
+             "In 2013 milk and cream (HS 0401) imports were 12.1 kt and exports 5.0 kt, under 1% of domestic output (2,093.1 kt) (Customs, KDC trade statistics). Raw and fluid milk are practically not traded.",
+             "Base tariffs: skim and whole milk powder 176%, butter 89%, cheese and milk/cream 36% (Korea-US FTA summary, p. 30). Powder gets a low rate only within tariff-rate quotas (TRQ); the WTO market-access volume for skim powder is 1,034 t (2017 plan). FTA-specific TRQs and fill rates for 2013 were not found, so how much the border measure binds is not judged.",
+             "Chilled at 7°C or below (5°C recommended) in farm tanks and processed within about 48 hours (livestock HACCP manual, p. 155). Long storage requires powder; powder stocks (product weight) rose from 7.3 kt at end-2013 to 18.5 kt at end-2014 (KDC powder stocks).",
+             "Sellers are many, but on the buying side the top three use 61% of raw milk, and quotas and set prices also differ from perfect competition. Competition is a simplification; processors' buying power is not in the model."),
   check.names = FALSE
 )
 
@@ -36,15 +36,19 @@ BASELINE_TBL_EN <- data.frame(
   Item = c("Equilibrium price P* (pre-scheme, Jan-Jul avg.)", "Linked price Ps (post-scheme, Aug-Dec avg.)",
            "Raw milk production Q*", "Ref.: annual average farm-gate price",
            "Ref.: raw milk base price (formula result)",
-           "Raw milk use (drinking / manufacturing)", "Dairy imports (cheese / skim powder, product weight)", "Dairy farms",
-           "Surplus raw milk (converted to powder)", "Ref.: retail price of white milk"),
+           "Raw milk use (drinking / manufacturing)", "Dairy imports (cheese / skim powder, product weight)",
+           "Dairy imports (raw milk equivalent)", "Dairy farms",
+           "Powder stocks (year-end, raw milk equivalent)", "Ref.: retail price of white milk (Seoul Milk 1 L)"),
   Value = c("980.29", "1,082.60", "2,093.1", "1,022.92", "834 → 940",
-            "1,587.2 / 505.9", "85.1 / 19.7", "5,873", "To be entered", "To be entered"),
-  Unit = c("KRW/L", "KRW/L", "kt", "KRW/L", "KRW/L", "kt", "kt", "farms", "kt", "KRW/L"),
+            "1,587.2 / 505.9", "85.1 / 19.7", "1,586.4", "5,873", "91.7 → 92.7", "2,300 → 2,520"),
+  Unit = c("KRW/L", "KRW/L", "kt", "KRW/L", "KRW/L", "kt", "kt", "kt", "farms", "kt", "KRW/L"),
   Source = c("KDC farm-gate price", "KDC farm-gate price", "KDC raw milk production", "KDC farm-gate price",
              "KREI (2013) livestock distribution study, p. 24",
              "KDC raw milk use (from MAFRA)", "Korea Customs Service (KDC trade statistics)",
-             "aT (2018) processed food market report, Table 2-3 (from KDC)", "KDC", "KAMIS, Korea Consumer Agency price portal"),
+             "KDC raw milk balance (from MAFRA, Korea Dairy Industries Association)",
+             "aT (2018) processed food market report, Table 2-3 (from KDC)",
+             "KDC raw milk balance (month-end powder stocks in raw milk equivalent)",
+             "Large-mart price: KREI (2013) Table 1-6, inews24 (30 Aug 2013)"),
   check.names = FALSE
 )
 
@@ -62,15 +66,18 @@ ELAST_TBL_EN <- data.frame(
 
 SOURCES_TBL_EN <- data.frame(
   Data = c("Raw milk production (monthly, annual)", "Farm-gate price (national, monthly)", "Raw milk use by purpose (2013)",
-           "Raw milk base price and formula (2011-2026)", "Elasticities ε, η", "Household budget shares (2013)",
-           "Dairy imports (2012-2015)", "Market structure (channel, farm count, storage)",
-           "Retail price of white milk", "Policy budget, buyer concentration"),
+           "Raw milk balance and powder stocks (raw milk equivalent)", "Raw milk base price and formula (2011-2026)",
+           "Elasticities ε, η", "Household budget shares (2013)", "White milk retail price and price structure",
+           "Dairy trade (2012-2015)", "Tariffs and TRQ", "Raw milk purchase shares, total quota",
+           "Market structure (channel, farm count, storage)", "Policy budget"),
   Institution = c("Korea Dairy Committee raw milk production", "Korea Dairy Committee farm-gate price",
                   "Korea Dairy Committee raw milk use (from MAFRA)",
+                  "Korea Dairy Committee raw milk balance, powder stocks",
                   "KREI (2013) distribution study, MAFRA press releases, team table",
                   "KREI: Ji et al. (2016), Ahn et al. (2006), Jeon et al. (2017)", "KOSIS Household Income and Expenditure Survey DT_1L9K106",
-                  "Korea Customs Service (KDC trade statistics)", "KREI marketing report, aT (2018), livestock HACCP manual",
-                  "KAMIS, Korea Consumer Agency price portal", "MAFRA, Korea Fair Trade Commission, KREI"),
+                  "KREI (2013) Table 1-6, inews24 and Kyungbuk Maeil (30 Aug 2013)", "Korea Customs Service (KDC trade statistics)",
+                  "Korea-US FTA summary, MAFRA WTO TRQ plan (2017)", "MAFRA dairy industry plan (2013)",
+                  "KREI marketing report, aT (2018), livestock HACCP manual", "MAFRA (amount not found)"),
   check.names = FALSE
 )
 

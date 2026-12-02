@@ -1246,8 +1246,10 @@ server <- function(input, output, session) {
     na <- tr("미입력", "Not entered")
     st <- REALITY$stock; rt <- REALITY$retail
     df <- data.frame(
-      a = tr(c("원유 생산량 변화 (2013 → 2014)", "남는 원유 (연간)", "흰 우유 소매가 변화율"),
-             c("Raw milk output change (2013 → 2014)", "Surplus milk (per year)", "White milk retail change")),
+      a = tr(c("원유 생산량 변화 (2013 → 2014)", "남는 원유 (연간) · 실제는 2014년 재고 증가 (원유 환산)",
+               "흰 우유 소매가 변화율 · 실제는 서울우유 1L (2013.8)"),
+             c("Raw milk output change (2013 → 2014)", "Surplus milk (per year) · actual: 2014 stock increase (raw milk eq.)",
+               "White milk retail change · actual: Seoul Milk 1 L (Aug 2013)")),
       b = c(f(v$sr), KT(v$stock_sr), f(v$retail)),
       c = c(f(v$lr), KT(v$stock_lr), f(v$retail)),
       d = c(f(v$act), if (is.na(st$value)) na else KT(st$value), if (is.na(rt$value)) na else f(rt$value)))
@@ -1255,16 +1257,27 @@ server <- function(input, output, session) {
     tbl_ui(add_status(df, c("확인 완료", st$status, rt$status), lg), "lrrrl")
   })
   output$reality_read <- renderUI({
-    v <- reality(); f <- function(x) paste0(sgn(x, 1), "%")
-    inside <- v$act >= min(v$sr, v$lr) && v$act <= max(v$sr, v$lr)
+    v <- reality(); f <- function(x) paste0(sgn(x, 1), "%"); en <- lang() == "en"
+    between <- function(x, a, b) x >= min(a, b) && x <= max(a, b)
+    where <- function(ok) if (en) (if (ok) "<b>between</b>" else "<b>outside</b>") else (if (ok) "<b>사이</b>에 있습니다." else "<b>범위 밖</b>에 있습니다.")
+    st <- REALITY$stock$value; rt <- REALITY$retail$value
+    # 생산량과 재고는 모형의 단기·장기 범위와 비교하고, 소매가는 Sa 전가율로 계산한 모형 값과 비교한다
+    lines <- list(
+      if (en) paste0("Actual 2014 output change (<b>", f(v$act), "</b>) lies ", where(between(v$act, v$sr, v$lr)),
+                     " the model's short run (", f(v$sr), ") and long run (", f(v$lr), ").")
+      else paste0("2014년 실제 생산량 변화(<b>", f(v$act), "</b>)는 모형의 단기(", f(v$sr), ")와 장기(", f(v$lr), ") ", where(between(v$act, v$sr, v$lr))),
+      if (!is.na(st)) (if (en) paste0("The 2014 stock increase (<b>", KT(st), "</b>, raw milk equivalent) lies ", where(between(st, v$stock_sr, v$stock_lr)),
+                                      " the model's surplus in the short run (", KT(v$stock_sr), ") and long run (", KT(v$stock_lr), ").")
+                       else paste0("2014년 재고 증가(<b>", KT(st), "</b>, 원유 환산)는 모형의 단기(", KT(v$stock_sr), ")와 장기(", KT(v$stock_lr), ") 남는 원유 ",
+                                   where(between(st, v$stock_sr, v$stock_lr)))),
+      if (!is.na(rt)) (if (en) paste0("The actual retail rise (<b>", f(rt), "</b>) is ", if (rt > v$retail) "larger" else "smaller",
+                                      " than the model's pass-through (", f(v$retail), "): of the 220 KRW rise, raw milk was 106 KRW.")
+                       else paste0("실제 소매가는 <b>", f(rt), "</b> 올라 모형의 전가분(", f(v$retail), ")보다 ", if (rt > v$retail) "컸습니다" else "작았습니다",
+                                   ". 인상분 220원 중 원유분은 106원이었습니다.")))
     div(class = "note-bar",
-        p(class = "mb-1", HTML(if (lang() == "en")
-          paste0("Actual 2014 output change (<b>", f(v$act), "</b>) lies ", if (inside) "<b>between</b>" else "<b>outside</b>",
-                 " the model's short run (", f(v$sr), ") and long run (", f(v$lr), ").")
-          else paste0("2014년 실제 생산량 변화(<b>", f(v$act), "</b>)는 모형의 단기(", f(v$sr), ")와 장기(", f(v$lr), ") ",
-                      if (inside) "<b>사이</b>에 있습니다." else "<b>범위 밖</b>에 있습니다."))),
-        div(class = "note-sub", tr("남는 원유와 소매가의 실제 값은 원자료(낙농진흥회 재고량, KAMIS 또는 참가격)를 확인한 뒤 입력합니다. 보도 수치는 쓰지 않습니다.",
-                                   "Actual surplus and retail values will be entered after checking the original data (KDC stocks, KAMIS or the price portal). Press figures are not used.")))
+        lapply(Filter(Negate(is.null), lines), function(x) p(class = "mb-1", HTML(x))),
+        div(class = "note-sub", tr("실제 값 출처: 낙농진흥회 원유수급개황(재고), 서울우유 1L 대형마트 판매가(KREI 2013, 아이뉴스24). 검증 기록은 저장소 docs/출처-검증-기록.md에 있습니다.",
+                                   "Sources: KDC raw milk balance (stocks), Seoul Milk 1 L large-mart price (KREI 2013, inews24). The verification log is docs/출처-검증-기록.md in the repository.")))
   })
   output$reality_plot <- bindCache(renderPlot(plot_reality(reality(), lang(), dark()), res = 96,
     alt = reactive(tr("원유 생산량 변화 비교 점 그래프: 모형 단기, 실제 2014년, 모형 장기.",
