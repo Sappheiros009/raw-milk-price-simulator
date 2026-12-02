@@ -151,7 +151,7 @@ pct   <- function(x, d = 1) paste0(num(x, d), "%")
 tr2   <- function(lg, ko, en) if (lg == "en") en else ko
 
 status_chip <- function(s, lg = "ko") {
-  cls <- switch(s, "확인 완료" = "ok", "확인 필요" = "check", "가상" = "virtual", "임시 값" = "temp", "-" = "none", "temp")
+  cls <- switch(s, "확인 완료" = "ok", "확인 필요" = "check", "가상" = "virtual", "임시 값" = "temp", "가정" = "assumed", "-" = "none", "temp")
   as.character(tags$span(class = paste("st", cls), tags$i(`aria-hidden` = "true"),
                          if (lg == "en") STATUS_EN[[s]] else s))
 }
@@ -174,7 +174,9 @@ status_legend <- function() div(class = "st-legend",
   span(class = "st ok", tags$i(), L("확인 완료", "Verified")),
   span(class = "st check", tags$i(), L("확인 필요", "To verify")),
   span(class = "st temp", tags$i(), L("임시 값", "Placeholder")),
-  L("임시 값은 출처 확인 전 자리표시 값입니다", "Placeholders are stand-in values until a source is confirmed"))
+  span(class = "st assumed", tags$i(), L("가정", "Assumption")),
+  L("임시 값은 출처 확인 전 자리표시 값, 가정은 문헌 값이 없어 팀이 정한 값입니다",
+    "Placeholders await a source; assumptions are team choices where no estimate exists"))
 
 source_line <- function(...) div(class = "src-line", bs_icon("database"), span(...))
 
@@ -275,10 +277,10 @@ CONTROLS_UI <- tagList(
                                       choiceValues = c("SR", "LR"))),
       uiOutput("preset_state"),
       param("eps_s", "원유 공급탄력성 ε (낙농가)", "Raw milk supply elasticity ε (farms)",
-            0.05, 2, ELAST_PRESET$SR$eps_s, 0.05,
+            0.05, 2, ELAST_PRESET$SR$eps_s, 0.01,   # 문헌 값(0.77, −0.49)이 눈금에 맞도록 0.01 단위
             major = c(0.05, 0.5, 1, 1.5, 2), minor = seq(0.25, 1.75, 0.25), d = 2),
       param("eta_r", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η",
-            -1.5, -0.05, ELAST_PRESET$SR$eta_r, 0.05,
+            -1.5, -0.05, ELAST_PRESET$SR$eta_r, 0.01,
             major = c(-1.5, -1, -0.5, -0.05), minor = seq(-1.25, -0.25, 0.25), d = 2),
       div(class = "derived", uiOutput("eta_farm_txt"))),
   accordion(
@@ -516,7 +518,8 @@ market_ui <- tab_page("market",
             source_line(L("낙농진흥회 원유수취가격 (전국, 2013년)", "Korea Dairy Committee farm-gate price (national, 2013)"))),
       xcard(L("가격은 올랐고 생산량은 줄었습니다", "Prices rose and output fell"), aside = L("2013년 = 100", "2013 = 100"),
             plotOutput("trend_plot", height = 300),
-            source_line(L("낙농진흥회 원유수취가격 연평균, 원유생산량 (2013-2025년)", "Korea Dairy Committee annual farm-gate price and production (2013-2025)")))),
+            source_line(L("낙농진흥회 원유수취가격 연평균, 원유생산량 (2013-2025년). 기본가격: 팀 조사표 (낙농진흥회, 언론 교차 확인)",
+                          "Korea Dairy Committee annual farm-gate price and production (2013-2025). Base price: team table (KDC, cross-checked with press)")))),
     more(div(class = "tbl-wrap", tableOutput("trend_tbl")), ko = "실제 값 표 보기", en = "Show actual values")),
   baseline = tagList(
     page_head("2013년 기준선", "2013 baseline", "모형을 맞추는 기준점입니다. 결론에는 '확인 완료' 값만 씁니다.",
@@ -561,7 +564,7 @@ method_ui <- tab_page("method",
               h3(L("5. 가계 파급 (원유가 → 소매가 전가)", "5. Household impact (raw milk → retail pass-through)")),
               eqn("%ΔP<sub>retail</sub> ≈ S<sub>a</sub> × %ΔP<sub>farm</sub>"),
               eqn(as.character(L("가계 부담률", "Household burden")), " ≈ ",
-                  as.character(L("우유 지출 비중", "milk budget share")), " × %ΔP<sub>retail</sub>")))),
+                  as.character(L("유제품·알 지출 비중", "dairy & egg budget share")), " × %ΔP<sub>retail</sub>")))),
   assume = tagList(
     page_head("가정", "Assumptions", "주제를 누르면 내용이 펼쳐집니다.", "Click a topic to expand it."),
     assume_accordion("acc_assume_method", open = "acc_assume_method_1")),
@@ -642,6 +645,9 @@ GLOSSARY <- list(
   c("가격하한 (wedge)", "Price floor (wedge)", "쐐기 지지가격 floor support", "method", "eq"),
   c("연동제 산식", "Price-linking formula", "원유기본가격 기준원가 변동원가 formula", "market", "policy"),
   c("쿼터제", "Quota system", "쿼터 의무 매입 quota", "market", "policy"),
+  c("용도별 차등가격제", "Use-based differential pricing", "음용유 가공유 2023 차등 drinking manufacturing", "market", "policy"),
+  c("원유 기본가격", "Raw milk base price", "기본가격 940 1084 base price 인상 동결", "market", "price"),
+  c("유제품 수입", "Dairy imports", "치즈 분유 수입 FTA TRQ cheese powder import", "market", "structure"),
   c("가치사슬", "Value chain", "집유 유가공 소매 value chain", "market", "structure"),
   c("시장집중도 CR4, HHI", "Market concentration CR4, HHI", "과점 집중도 cr4 hhi", "market", "structure"),
   c("균형가격 P*와 생산량 Q*", "Equilibrium price P* and output Q*", "기준선 기준점 2013 baseline", "market", "baseline"),
@@ -1278,7 +1284,7 @@ server <- function(input, output, session) {
           div(div(class = "hrow-val", paste0("+", pct(burden[i], 3))),
               div(class = "hrow-sub text-end", tr("소비지출 대비", "of spending"))),
           div(div(class = "hbar", div(style = sprintf("width:%.0f%%", burden[i] / mx * 100))),
-              div(class = "hbar-cap", paste0(tr("우유 지출 비중 ", "Milk budget share "), pct(h$budget_share[i] * 100, 1))))))
+              div(class = "hbar-cap", paste0(tr("유제품·알 지출 비중 ", "Dairy & egg budget share "), pct(h$budget_share[i] * 100, 2))))))
     ratio <- if (burden[2] > 0) burden[1] / burden[2] else NA
     tagList(div(class = "hrows", rows),
             div(class = "note-bar", HTML(if (lg == "en")
@@ -1286,18 +1292,19 @@ server <- function(input, output, session) {
               else paste0("소비지출 대비 부담률은 저소득층이 고소득층의 ", if (is.na(ratio)) "-" else paste0("<b>", num(ratio, 1), "배</b>"), "입니다.")),
               kv_inline(list(c("소매가 상승 가정", paste0(sgn(r$retail_pct, 1), "%"), "Assumed retail rise", paste0(sgn(r$retail_pct, 1), "%")),
                              c("계산 방식", "전가율만 사용 (단기와 장기 결과 동일)", "Method", "Pass-through only (same in short and long run)"),
-                             c("가계자료", "임시 값", "Household data", "Placeholder")), lg = lg)))
+                             c("가계자료", "KOSIS 2013, 유제품·알", "Household data", "KOSIS 2013, dairy & eggs")), lg = lg)))
   })
 
   output$sens_tbl <- renderUI({
-    eps_grid <- c(0.2, 0.5, 1.0)
+    # 공급탄력성 행: 단기 문헌 값, 중간, 장기 문헌 값
+    eps_grid <- c(ELAST_PRESET$SR$eps_s, 0.5, ELAST_PRESET$LR$eps_s)
     dp_grid  <- c(50, 100, 150)
     m <- outer(eps_grid, dp_grid, Vectorize(function(e, d)
       simulate(make_inp(BASE$P0 + d, input$eta_r, e))$dW))
     cur_i <- which.min(abs(eps_grid - input$eps_s))
     cur_j <- which.min(abs(dp_grid - (input$policy_price - BASE$P0)))
     mx <- max(abs(m), 1e-9)
-    rlab <- tr(c("낮음", "기준", "높음"), c("Low", "Base", "High"))
+    rlab <- tr(c("단기 문헌", "중간", "장기 문헌"), c("SR literature", "Middle", "LR literature"))
     clab <- tr(c("낮은 인상폭", "기준 인상폭", "높은 인상폭"), c("Small increase", "Base increase", "Large increase"))
     tags$table(class = "sens2",
       tags$caption(class = "visually-hidden", tr("공급탄력성과 인상폭에 따른 사회 전체 후생 변화", "Total welfare change by supply elasticity and increase")),
@@ -1305,7 +1312,7 @@ server <- function(input, output, session) {
                          lapply(seq_along(dp_grid), function(j)
                            tags$th(scope = "col", clab[j], span(class = "th-sub", paste0("+", dp_grid[j], tr("원/L", " KRW/L"))))))),
       tags$tbody(lapply(seq_along(eps_grid), function(i)
-        tags$tr(tags$th(scope = "row", class = "rh", rlab[i], span(class = "th-sub", paste0("ε ", num(eps_grid[i], 1)))),
+        tags$tr(tags$th(scope = "row", class = "rh", rlab[i], span(class = "th-sub", paste0("ε ", num(eps_grid[i], 2)))),
                 lapply(seq_along(dp_grid), function(j)
                   tags$td(class = if (i == cur_i && j == cur_j) "cur",
                           style = sprintf("background: rgba(194,149,47,%.2f)", 0.08 + 0.42 * abs(m[i, j]) / mx),
@@ -1360,17 +1367,20 @@ server <- function(input, output, session) {
   output$trend_plot <- bindCache(renderPlot({
     dk <- dark(); COL <- plot_col(dk); CONCEPT <- plot_concept(dk)
     lg <- lang()
-    nm <- tr2(lg, c("원유가격", "생산량"), c("Price", "Output"))
+    # 수취가격(농가가 실제 받은 값)과 기본가격(연동제가 정한 값, 연말 음용유)을 함께 그린다
+    nm <- tr2(lg, c("수취가격", "기본가격", "생산량"), c("Farm-gate", "Base price", "Output"))
     df <- rbind(data.frame(s = nm[1], year = TREND$year, y = TREND$price / TREND$price[1] * 100),
-                data.frame(s = nm[2], year = TREND$year, y = TREND$qty / TREND$qty[1] * 100))
+                data.frame(s = nm[2], year = TREND$year, y = TREND$base / TREND$base[1] * 100),
+                data.frame(s = nm[3], year = TREND$year, y = TREND$qty / TREND$qty[1] * 100))
     df$s <- factor(df$s, levels = nm)
     end <- df[df$year == max(df$year), ]
     end$lab <- paste0(end$s, " ", num(end$y))
     ev <- TREND_EVENTS
-    # 두 사건 이름이 겹치지 않도록 높이를 다르게 둔다
-    ev_lab <- data.frame(year = ev$year, label = if (lg == "en") TREND_EVENTS_EN else ev$label, hj = c(-0.04, 1.04), y = c(127, 120))
-    cols <- setNames(c(COL$ink, CONCEPT$farm$line), nm)
-    ggplot(df, aes(year, y, color = s)) +
+    # 사건 이름이 서로, 그리고 선과 겹치지 않도록 방향과 높이를 다르게 둔다
+    ev_lab <- data.frame(year = ev$year, label = if (lg == "en") TREND_EVENTS_EN else ev$label,
+                         hj = c(-0.04, -0.04, 1.04), y = c(127, 122.5, 127))
+    cols <- setNames(c(COL$ink, COL$brand800, CONCEPT$farm$line), nm)
+    ggplot(df, aes(year, y, color = s, linetype = s)) +
       geom_hline(yintercept = 100, color = COL$line_strong, linewidth = 0.5) +
       geom_vline(data = ev, aes(xintercept = year), linetype = "dashed", color = COL$muted) +
       geom_text(data = ev_lab, aes(x = year, y = y, label = label, hjust = hj), inherit.aes = FALSE,
@@ -1379,21 +1389,22 @@ server <- function(input, output, session) {
       geom_point(size = 1.8) +
       geom_text(data = end, aes(label = lab), hjust = -0.12, family = PLOT_FONT, fontface = "bold", size = TXT, show.legend = FALSE) +
       scale_color_manual(values = cols, guide = "none") +
+      scale_linetype_manual(values = setNames(c("solid", "22", "solid"), nm), guide = "none") +
       scale_x_continuous(NULL, breaks = TREND$year, labels = paste0("'", substr(TREND$year, 3, 4)),
-                         expand = expansion(add = c(0.4, 3.4))) +
+                         expand = expansion(add = c(0.4, 4.9))) +
       scale_y_continuous(tr2(lg, "지수 (2013년 = 100)", "Index (2013 = 100)"), limits = c(88, 128), breaks = seq(90, 125, 5)) +
       theme_plot(dk)
-  }, res = 96, alt = reactive(tr("2013년을 100으로 둔 원유가격과 생산량 지수. 2025년 가격은 122, 생산량은 93입니다.",
-                                 "Index of raw milk price and output with 2013 = 100. In 2025 price is 122 and output is 93."))), lang(), dark(), cache = PLOT_CACHE)
+  }, res = 96, alt = reactive(tr("2013년을 100으로 둔 수취가격, 기본가격, 생산량 지수. 2025년 수취가격은 122, 기본가격은 115, 생산량은 93입니다.",
+                                 "Index of farm-gate price, base price and output with 2013 = 100. In 2025 they are 122, 115 and 93."))), lang(), dark(), cache = PLOT_CACHE)
   output$trend_tbl <- renderTable({
     lg <- lang()
     ev <- setNames(if (lg == "en") TREND_EVENTS_EN else TREND_EVENTS$label, TREND_EVENTS$year)
-    df <- data.frame(a = as.character(TREND$year), b = num(TREND$price, 2), c = num(TREND$qty, 1),
+    df <- data.frame(a = as.character(TREND$year), b = num(TREND$price, 2), e = num(TREND$base), c = num(TREND$qty, 1),
                      d = ifelse(as.character(TREND$year) %in% names(ev), ev[as.character(TREND$year)], ""))
-    names(df) <- tr(c("연도", "원유수취가격 (원/L)", "생산량 (천 톤)", "정책 변경"),
-                    c("Year", "Farm-gate price (KRW/L)", "Production (kt)", "Policy change"))
+    names(df) <- tr(c("연도", "원유수취가격 (원/L)", "기본가격, 연말 (원/L)", "생산량 (천 톤)", "정책 변경"),
+                    c("Year", "Farm-gate price (KRW/L)", "Base price, year-end (KRW/L)", "Production (kt)", "Policy change"))
     df
-  }, hover = TRUE, width = "100%", align = "lrrl")
+  }, hover = TRUE, width = "100%", align = "lrrrl")
 
   # ---- 방법론 ----
   output$valid_tbl <- renderTable({
@@ -1425,7 +1436,8 @@ server <- function(input, output, session) {
   output$elast_tbl <- renderUI({
     lg <- lang(); e <- ELAST_TBL
     df <- if (lg == "en")
-      data.frame(Symbol = ELAST_TBL_EN$Symbol, `Short run` = e$단기, `Long run` = e$장기,
+      data.frame(Symbol = ELAST_TBL_EN$Symbol, `Short run` = sub("(계산)", "(derived)", e$단기, fixed = TRUE),
+                 `Long run` = sub("(계산)", "(derived)", e$장기, fixed = TRUE),
                  `Plausible range` = sub("계산값", "Derived", e$`타당 범위`),
                  Source = ELAST_TBL_EN$Source, `Market level` = ELAST_TBL_EN$Level, check.names = FALSE)
     else e[, setdiff(names(e), "상태")]

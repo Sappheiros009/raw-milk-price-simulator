@@ -94,7 +94,7 @@ simulate <- function(inp) {
   retail_pct <- inp$Sa * farm_pct
   hh <- inp$household
   hh$pct <- retail_pct
-  hh$income_pct  <- hh$budget_share * retail_pct          # 소비지출 대비 부담률 (%) ≈ 우유 지출 비중 × 소매가 변화율
+  hh$income_pct  <- hh$budget_share * retail_pct          # 소비지출 대비 부담률 (%) ≈ 유제품·알 지출 비중 × 소매가 변화율
 
   list(
     P0 = P0, Q0 = Q0, Ps = Ps, Pd = Ps, dp = dp, binding = binding,

@@ -5,8 +5,10 @@
 #   https://dairy.or.kr/kor/sub05/menu_01_3_1.php  (원유생산량, 톤)
 #   https://dairy.or.kr/kor/sub05/menu_01_3_3.php  (원유수취가격, 원/L, 전국)
 #   2026-11-19 조회. 연 확정치는 차년도 2월 공표.
+# - 팀 자료조사(구글 문서 '농식품가격분석론 팀플'의 배현민, 정진욱, 이수현 탭, 2026-11-27 전후 작성)의
+#   실측값을 2026-12-02에 반영했다. 팀원이 원문을 열어 확인한 값은 '확인 완료'로 둔다.
 # - 값을 바꿀 때는 반드시 '출처'와 '상태'를 함께 고친다.
-#   상태: "확인 완료" / "확인 필요" / "임시 값"(출처 확인 전 자리표시 값) / "가상"
+#   상태: "확인 완료" / "확인 필요" / "임시 값"(출처 확인 전 자리표시 값) / "가정"(문헌 값이 없어 팀이 정한 값) / "가상"
 # =====================================================================
 
 # ---- 기준선 (모형 보정점) -------------------------------------------
@@ -24,42 +26,61 @@ BASE <- list(
 BASELINE_TBL <- data.frame(
   항목 = c("균형가격 P* (도입 전 1-7월 평균)", "연동제 가격 Ps (도입 후 8-12월 평균)",
            "원유 생산량 Q*", "참고: 연평균 원유수취가격",
-           "유업체 원유 구매량 (음용유용과 가공유용)", "잉여 원유 (분유 전환량)",
-           "참고: 흰 우유 소매가격"),
-  값   = c("980.29", "1,082.60", "2,093.1", "1,022.92", "미입력", "미입력", "미입력"),
-  단위 = c("원/L", "원/L", "천 톤", "원/L", "천 톤", "천 톤", "원/L"),
-  연도 = rep("2013", 7),
+           "참고: 원유 기본가격 (연동제 산식 결과)",
+           "원유 사용량 (음용유용 / 가공용)", "유제품 수입량 (치즈 / 탈지분유, 제품 중량)", "낙농가 수",
+           "잉여 원유 (분유 전환량)", "참고: 흰 우유 소매가격"),
+  값   = c("980.29", "1,082.60", "2,093.1", "1,022.92", "834 → 940",
+           "1,587.2 / 505.9", "85.1 / 19.7", "5,873", "미입력", "미입력"),
+  단위 = c("원/L", "원/L", "천 톤", "원/L", "원/L", "천 톤", "천 톤", "호", "천 톤", "원/L"),
+  연도 = c("2013", "2013", "2013", "2013", "2011.8 → 2013.8", "2013", "2013", "2013", "2013", "2013"),
   출처 = c("낙농진흥회 원유수취가격", "낙농진흥회 원유수취가격", "낙농진흥회 원유생산통계",
-           "낙농진흥회 원유수취가격", "낙농진흥회", "낙농진흥회", "KAMIS, 한국소비자원 참가격"),
+           "낙농진흥회 원유수취가격", "KREI(2013) 축산물 유통체계 구축 연구 24쪽",
+           "낙농진흥회 원유사용실적 (원자료 농림축산식품부)", "관세청 (낙농진흥회 품목별 수출입)",
+           "aT(2018) 가공식품 세분시장 현황 표 2-3 (원자료 낙농진흥회)", "낙농진흥회", "KAMIS, 한국소비자원 참가격"),
   # 숫자가 아직 없는 칸은 '임시 값'이 아니라 '확인 필요'로 둔다 (임시 값 = 숫자는 있으나 출처 확인 전)
-  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 필요", "확인 필요"),
+  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료",
+           "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 필요"),
   check.names = FALSE
 )
 
 # ---- 탄력성 ---------------------------------------------------------
+# 팀 조사(이수현): ε 단기 0.20(지인배 외 2016), 장기 0.77(안병일 외 2006 중기 추정치 0.7722를 장기 대리값으로),
+#   η −0.49(전상곤 외 2017, −0.491). 문헌이 η를 단기와 장기로 나누지 않으므로 두 기간에 같은 값을 쓴다.
+#   σ 0.30은 국내 추정치가 없어 팀이 정한 가정이다.
 ELAST_PRESET <- list(
-  SR = list(eta_r = -0.30, eps_s = 0.20),
-  LR = list(eta_r = -0.50, eps_s = 0.80)
+  SR = list(eta_r = -0.49, eps_s = 0.20),
+  LR = list(eta_r = -0.49, eps_s = 0.77)
 )
 ELAST_DEFAULT <- list(Sa = 0.45, sigma = 0.30)
 
 # 원유 수요탄력성 ηa는 문헌에 소매 탄력성만 있을 때 파생수요 공식으로 계산한다.
+# 표의 ηa 값은 기본값(Sa, σ, η)으로 계산해 적는다. 범위는 [아래, 위] 구간으로 쓴다.
+eta_a_txt <- function(eta) sub("-", "−", sprintf("%.2f (계산)", ELAST_DEFAULT$Sa * eta - (1 - ELAST_DEFAULT$Sa) * ELAST_DEFAULT$sigma))
 ELAST_TBL <- data.frame(
   기호       = c("ηa (원유 수요, 유업체)", "ε (원유 공급, 낙농가)", "η (흰 우유 소매 수요)",
                  "Sa (소매가 중 원유 몫)", "σ (원유와 기타 투입 대체)"),
-  단기       = c("Sa·η − Sb·σ", "0.20", "−0.30", "0.45", "0.30"),
-  장기       = c("Sa·η − Sb·σ", "0.80", "−0.50", "0.45", "0.30"),
-  `타당 범위` = c("계산값", "0.1 ~ 1.2", "−0.8 ~ −0.2", "0.35 ~ 0.55", "0 ~ 0.5"),
-  출처       = c("파생수요 공식", "미입력", "미입력", "미입력", "미입력"),
+  단기       = c(eta_a_txt(ELAST_PRESET$SR$eta_r), "0.20", "−0.49", "0.45", "0.30"),
+  장기       = c(eta_a_txt(ELAST_PRESET$LR$eta_r), "0.77", "−0.49", "0.45", "0.30"),
+  # 범위는 한/영 공용 칸이라 숫자만 적고, 범위의 근거는 출처 칸에 적는다
+  `타당 범위` = c("계산값", "[0.20, 0.77]", "[−0.66, −0.43]", "[0.35, 0.55]", "[0, 0.5]"),
+  출처       = c("파생수요 공식 Sa·η − Sb·σ (Muth)",
+                 "단기: 지인배·김현중·서강철(2016) KREI 낙농산업 구조개선 방안 연구 표 6-4 (2002-2015). 장기: 안병일·이현옥·송주호(2006) KREI 표 1-4 중기 추정치 0.7722 (1980-2003). 범위는 두 문헌 값",
+                 "전상곤·이균식·하수안(2017) 농촌경제 40(2) 표 3, 음용시유 −0.491 (표준오차 0.196, 1995-2015). 범위는 2014, 2016년 국내 연구",
+                 "미입력",
+                 "팀 가정: 국내 추정치 없음 (전상곤 외 2017, 33쪽 각주 3)"),
   `시장 수준` = c("원유 (농가 출하)", "원유 (농가 출하)", "소매", "원유/소매", "가공"),
-  상태       = c("임시 값", "임시 값", "임시 값", "임시 값", "임시 값"),
+  # ηa는 Sa(임시 값)에 따라 달라지므로 Sa가 확인될 때까지 임시 값으로 둔다
+  상태       = c("임시 값", "확인 완료", "확인 완료", "임시 값", "가정"),
   check.names = FALSE
 )
 
 # ---- 가계 영향 (소득계층별, 파급 효과) -----------------------------------
+# 팀 조사(이수현): KOSIS 가계동향조사 DT_1L9K106, 2013년 1-4분기 월평균, 전체가구.
+#   우유 단일 품목이 없어 '유제품 및 알' 지출 ÷ 소비지출로 계산했다(알 포함이라 우유만의 비중보다 크다).
+#   1분위 13,385원 ÷ 861,000원 = 1.55%, 5분위 43,926원 ÷ 3,983,700원 = 1.10%
 HOUSEHOLD <- data.frame(
   group        = c("소득 1분위", "소득 5분위"),
-  budget_share = c(0.010, 0.004)       # 우유 지출 비중 (2013)       [임시 값]
+  budget_share = c(0.0155, 0.0110)     # 유제품·알 지출 비중 (2013)   [확인 완료]
 )
 
 # ---- 정책 설명 (Part 1) ---------------------------------------------
@@ -69,63 +90,82 @@ HOUSEHOLD <- data.frame(
 #   points = 문장. 이유, 목적, 한계, 해석처럼 설명이 필요할 때. 합니다체로 쓴다.
 # 각 항목은 c(한국어, 영어). kv는 c(항목, 값, 영어 항목, 영어 값). <b>핵심어</b>, <u>숫자</u> 사용 가능
 POLICY_INFO <- list(
-  list(bs = "bullseye", title = c("목표", "Goal"),
+  list(bs = "bullseye", title = c("목표와 도입 배경", "Goal and background"),
        points = list(
-         c("<b>낙농가 소득</b>과 <b>원유 수급</b>을 안정시키는 것이 목표입니다.",
-           "The goal is to stabilise <b>dairy farm income</b> and the <b>raw milk supply</b>."),
-         c("예전에는 생산자와 유업체가 <u>3~5년마다</u> 협상해 가격을 정했고, 협상 때마다 갈등이 생겼습니다.",
-           "Producers and processors used to negotiate the price <u>every 3 to 5 years</u>, and each round caused conflict."),
-         c("그래서 <b>생산비 변동을 가격에 자동으로 반영</b>하도록 바꿨습니다.",
-           "The scheme now <b>passes changes in production cost into the price automatically</b>."))),
-  list(bs = "gear", title = c("작동 방식", "How it works"),
+         c("<b>낙농가 소득</b>과 <b>원유 수급</b>을 안정시키고, 가격 협상 때마다 생기던 갈등을 없애는 것이 목표입니다.",
+           "The goal is to stabilise <b>dairy farm income</b> and the <b>raw milk supply</b>, and to end the conflict that came with every price negotiation."),
+         c("<u>2011년</u> 사료값 급등과 구제역 뒤 생산자단체가 <u>173원/L</u> 인상을 요구했고, 협상이 깨지자 납유를 거부해 우유 공급이 멈췄습니다.",
+           "In <u>2011</u>, after feed prices soared and foot-and-mouth disease hit, farmers demanded <u>173 KRW/L</u> more; when talks failed they stopped deliveries and milk supply halted."),
+         c("정부 중재로 기본가격을 <u>704원에서 834원/L</u>로 올렸고, <u>2011년 12월</u> 생산비 연동제 도입에 합의했습니다.",
+           "Government mediation raised the base price from <u>704 to 834 KRW/L</u>, and in <u>December 2011</u> the industry agreed to link the price to production cost."))),
+  list(bs = "gear", title = c("작동 방식 (2013년 산식)", "How it works (2013 formula)"),
        kv = list(
          c("산식", "원유기본가격 = 기준원가 + 변동원가", "Formula", "Base price = base cost + variable cost"),
-         c("기준원가", "통계청 우유생산비 증감 반영", "Base cost", "Follows Statistics Korea milk production cost"),
-         c("변동원가", "소비자물가 상승률 반영", "Variable cost", "Follows consumer price inflation"),
-         c("매입 물량", "농가별 쿼터 물량", "Volume bought", "Each farm's quota volume"))),
+         c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from 834 KRW/L)"),
+         c("변동원가", "전년 변동원가 × 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost × CPI inflation (all items)"),
+         c("적용 시점", "매년 8월 1일", "Applied", "1 August every year"),
+         c("매입 물량", "농가별 쿼터 물량 (유업체 의무 매입)", "Volume bought", "Each farm's quota volume (processors must buy it)"))),
   list(bs = "bank", title = c("운영 주체", "Who runs it"),
        kv = list(
          c("낙농진흥회", "가격 결정, 집유", "Korea Dairy Committee", "Sets the price, collects milk"),
+         c("원유가격조정협상위원회", "2017년부터 인상폭 협상", "Price negotiation committee", "Negotiates the change from 2017"),
          c("농림축산식품부", "제도 설계", "Ministry of Agriculture", "Designs the scheme"),
-         c("유가공업체", "원유 매입", "Dairy processors", "Buy raw milk"))),
-  list(bs = "rulers", title = c("규모와 변화", "Scale and change"),
+         c("유가공업체", "원유 매입 (오른 가격 지급)", "Dairy processors", "Buy raw milk (pay the higher price)"))),
+  list(bs = "rulers", title = c("규모", "Scale"),
        kv = list(
-         c("첫 적용", "2013년 8월", "First applied", "August 2013"),
-         c("한 달 인상", "965.10원 → 1,061.55원 (+96.45원/L)", "One-month rise", "965.10 → 1,061.55 KRW/L (+96.45)"),
-         c("연평균 가격", "1,022.92원(2013) → 1,249.81원(2025)", "Annual average", "1,022.92 (2013) → 1,249.81 KRW/L (2025)"))),
+         c("첫 적용", "2013년 8월 1일", "First applied", "1 August 2013"),
+         c("기본가격", "834원 → 940원/L (+106원, +12.7%)", "Base price", "834 → 940 KRW/L (+106, +12.7%)"),
+         c("2013년 산식 대입값", "생산비 +99원/L, 소비자물가 +2.2%", "2013 inputs", "Production cost +99 KRW/L, CPI +2.2%"),
+         c("농가 수취가격", "7월 965.10원 → 8월 1,061.55원/L (+96.45원)", "Farm-gate price", "Jul 965.10 → Aug 1,061.55 KRW/L (+96.45)"),
+         c("원유 사용량", "2,093.1천 톤 (2013년, 음용유용 1,587.2천 톤)", "Raw milk used", "2,093.1 kt (2013; 1,587.2 kt for drinking milk)"),
+         c("정부 재정", "원유값은 유업체가 지급, 관련 예산은 확인 필요", "Public budget", "Processors pay for the milk; related budget to verify"))),
+  list(bs = "clock-history", title = c("제도 변화", "How it has changed"),
+       kv = list(
+         c("2002년", "잉여원유차등가격제(쿼터제) 도입", "2002", "Surplus milk differential pricing (quota) introduced"),
+         c("2013년 8월", "생산비 연동제 첫 적용 (940원/L)", "Aug 2013", "Cost-linked pricing first applied (940 KRW/L)"),
+         c("2016년 8월", "첫 인하 (922원/L, −18원)", "Aug 2016", "First cut (922 KRW/L, −18)"),
+         c("2017년 8월", "변동원가 폐지. 생산비 증감액의 90-110% 안에서 협상, 증감률이 ±4% 미만이면 동결", "Aug 2017", "Variable cost dropped. Negotiate within 90-110% of the cost change; freeze if it is under ±4%"),
+         c("2023년 1월", "용도별 차등가격제: 음용유 996원, 가공유 800원/L", "Jan 2023", "Use-based pricing: drinking 996, manufacturing 800 KRW/L"),
+         c("2023년 10월", "음용유 1,084원/L, 2024-2026년 동결", "Oct 2023", "Drinking milk 1,084 KRW/L, frozen 2024-2026"))),
   list(bs = "exclamation-triangle", title = c("한계: 사실상의 가격하한", "Limitation: a de facto price floor"),
        points = list(
-         c("수요가 줄어도 생산비가 오르면 <b>가격을 낮출 수 없습니다</b>.",
-           "When costs rise, <b>the price cannot fall</b> even if demand falls."),
-         c("<u>2002년</u>에 도입된 <b>쿼터제</b> 때문에 유업체는 정해진 물량을 의무적으로 사야 합니다.",
-           "Under the <b>quota system</b> introduced in <u>2002</u>, processors must buy fixed volumes."),
+         c("수요가 줄거나 생산비가 내려도 <b>가격이 잘 내려가지 않습니다</b>. 2015년에는 생산비가 14원 내렸지만 규정이 없어 동결됐습니다.",
+           "Even when demand or costs fall, <b>the price rarely falls</b>. In 2015 costs fell by 14 KRW but the price was frozen for lack of a rule."),
+         c("<u>2002년</u> 쿼터제로 유업체는 쿼터 물량을 의무적으로 사고, 초과분은 낮은 값(정상가의 70% 또는 국제가격)에 정산했습니다.",
+           "Under the <u>2002</u> quota system processors must buy quota milk, and over-quota milk was settled at a lower price (70% of normal or the world price)."),
          c("그래서 이 앱은 연동제를 <b>가격하한</b>으로 모형화합니다.",
            "This app therefore models the scheme as a <b>price floor</b>.")))
 )
-POLICY_SOURCE <- "산출 공식과 도입 배경은 정부 정책 블로그(정책브리핑, blog.naver.com/hellopolicy/220156198742), 규모와 변화는 낙농진흥회 낙농통계광장 자료입니다."
+POLICY_SOURCE <- "목표와 산식: KREI(2013) 「물가안정을 위한 축산물과 축산식품 유통체계 구축 연구(3/4차연도)」 21-27쪽, 농림축산식품부(2013) 「낙농산업 선진화 대책」. 도입 배경: 연합뉴스, 한겨레(2011년 8월). 기본가격 추이: 팀 조사표(낙농진흥회 자료와 언론 보도 교차 확인). 차등가격제: 농림축산식품부 보도자료(2022.7.10, 2024.5.30). 수취가격과 사용량: 낙농진흥회."
 
 # ---- 시장 구조 (Part 1) ---------------------------------------------
 # scope: "policy" 정책 작용 단계, "market" 원유 구매자, "spill" 파급 효과만 반영
 VALUE_CHAIN <- data.frame(
   step  = c("낙농가", "집유", "유가공업체", "유통과 소비자"),
-  note  = c("원유 판매자 (쿼터 보유)", "낙농진흥회, 조합", "원유 구매자", "가계 파급만 반영"),
+  note  = c("원유 판매자 (쿼터 보유)", "낙농진흥회, 조합, 유업체", "원유 구매자", "가계 파급만 반영"),
   icon  = c("cow", "truck-droplet", "industry", "cart-shopping"),
   li    = c("cow", "truck", "factory", "cart"),
   art   = c("chain-farm", "chain-collect", "chain-processor", "chain-consumer"),  # www/il-*.png
   scope = c("policy", "policy", "market", "spill")
 )
 
+# 팀 조사(정진욱, 2026-11-27). 찾지 못한 항목은 '확인 필요'로 두고 찾지 못했다고 적는다.
 STRUCTURE_TBL <- data.frame(
-  항목 = c("분석 시장 수준", "원유 판매자", "원유 구매자 집중도 (유업체 CR4)",
-           "원유 무역", "국경 조치 구속 여부", "저장성", "경쟁 가정의 타당성"),
+  항목 = c("분석 시장 수준", "유통 경로", "원유 판매자", "원유 사용 (2013)",
+           "원유 구매자 집중도 (유업체 CR4, HHI)", "유제품 수입 (2013)", "원유 자체 무역",
+           "국경 조치 구속 여부", "저장성", "경쟁 가정의 타당성"),
   내용 = c("농가 출하 단계 원유 (원/L, 천 톤)",
-           "쿼터를 가진 낙농가 (집유: 낙농진흥회, 조합)",
-           "미입력",
-           "원유는 쉽게 상해서 거의 교역되지 않습니다. 치즈, 분유 같은 유제품 형태로 수입됩니다.",
-           "유제품 FTA 관세 철폐 일정을 확인해야 합니다.",
-           "냉장 2~3일 (장기 저장은 분유로 전환해야 가능)",
-           "구매 측 과점 여부를 CR4로 점검해야 합니다."),
-  상태 = c("확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요"),
+           "낙농가 → 집유 주체(낙농진흥회, 협동조합, 유업체) → 유가공업체 → 소매, 급식 → 소비자 (KREI 원유 및 유가공제품 유통 구조, 14쪽)",
+           "쿼터를 가진 낙농가 5,873호 (aT 2018 표 2-3, 원자료 낙농진흥회)",
+           "음용유용 1,587.2천 톤(76%), 가공용 505.9천 톤(24%), 합계 2,093.1천 톤 (낙농진흥회 원유사용실적)",
+           "2013년 원유 구매량 기준 업체별 점유율, CR4, HHI를 공개 자료에서 찾지 못했습니다. 흰 우유 소매 점유율은 원유 구매 점유율과 달라 대신 쓰지 않습니다.",
+           "치즈 85.1천 톤, 탈지분유 19.7천 톤 (제품 중량). 치즈는 2012년 77.5천 톤에서 2015년 111.5천 톤으로 늘었습니다 (관세청, 낙농진흥회 수출입통계).",
+           "원유 자체의 수출입량은 확인하지 못했습니다. 유제품은 치즈, 분유 형태로 수입됩니다.",
+           "한·미 FTA에서 치즈 관세는 품목별 기간을 두고 철폐하고, 탈지·전지분유는 기준관세를 유지하면서 저율관세할당(TRQ)을 둡니다. 2013년 실제 적용 관세와 TRQ 소진율은 확인하지 못해 구속 여부는 판단하지 않았습니다.",
+           "저유조에서 7℃ 이하(5℃ 이하 권장)로 냉장하고 가급적 48시간 안에 처리합니다 (축산물 HACCP 매뉴얼 155쪽). 오래 두려면 분유로 가공해야 하며, 2014년 원유 과잉 때 분유 생산과 재고가 늘었습니다 (aT, KREI).",
+           "판매자는 많지만 쿼터, 집유 계약, 협동조합, 정해진 가격 때문에 완전경쟁과 다릅니다. 구매 측 집중도를 확인하지 못했으므로 경쟁 가정은 분석을 위한 단순화입니다."),
+  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 완료", "확인 필요",
+           "확인 필요", "확인 완료", "확인 필요"),
   check.names = FALSE
 )
 
@@ -135,11 +175,13 @@ TREND <- data.frame(
   price = c(1022.92, 1088.06, 1085.97, 1082.49, 1075.06, 1075.59, 1081.37,
             1082.66, 1093.85, 1115.62, 1180.97, 1245.64, 1249.81),   # 연평균 수취가격 (원/L)
   qty   = c(2093.1, 2214.0, 2168.2, 2069.6, 2058.2, 2040.8, 2049.4,
-            2088.8, 2034.4, 1975.4, 1929.9, 1942.3, 1951.0)          # 원유 생산량 (천 톤)
+            2088.8, 2034.4, 1975.4, 1929.9, 1942.3, 1951.0),         # 원유 생산량 (천 톤)
+  # 연말 시점 음용유 기본가격 (원/L). 팀 조사표(배현민, 낙농진흥회 자료와 언론 보도 교차 확인)
+  base  = c(940, 940, 940, 922, 922, 926, 926, 926, 947, 999, 1084, 1084, 1084)
 )
 TREND_EVENTS <- data.frame(
-  year  = c(2013, 2023),
-  label = c("연동제 첫 적용 (2013.8)", "차등가격제 개편 (확인 전)")
+  year  = c(2013, 2017, 2023),
+  label = c("연동제 (2013.8)", "산식 개편 (2017.8)", "차등가격제 (2023.1)")
 )
 
 # ---- 2013년 월별 원유수취가격 (기준연도 근거 차트) : 낙농진흥회, 확인 완료 ----------
@@ -172,8 +214,10 @@ ASSUMPTION_GROUPS <- list(
          c("곡선 형태", "기준점 근방에서 선형", "Curves", "Linear near the base point"),
          c("수량 환산", "원유 1톤 ≈ 1,000L", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L")),
        points = list(
-         c("원유는 쉽게 상해서 국제 교역이 거의 없기 때문에 폐쇄 시장으로 봅니다.",
-           "Raw milk spoils quickly and is hardly traded internationally, so the market is treated as closed."))),
+         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 원유 자체의 교역량은 확인하지 못했습니다.",
+           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. Trade in raw milk itself was not verified."),
+         c("다만 치즈와 분유 수입은 늘고 있어(치즈 2013년 85.1천 톤 → 2015년 111.5천 톤) 가공용 원유 수요를 줄이는 압력은 모형 밖에 있습니다.",
+           "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."))),
   list(title = c("기준연도와 가격", "Base year and prices"),
        kv = list(
          c("기준연도", "2013년 (연동제 첫 적용)", "Base year", "2013 (first year of the scheme)"),
@@ -198,11 +242,14 @@ ASSUMPTION_GROUPS <- list(
            "Who pays changes only the distribution; the total welfare change is the same."))),
   list(title = c("기간과 가계", "Horizon and households"),
        kv = list(
-         c("단기와 장기", "원유 공급탄력성 ε와 소매 수요탄력성 η의 차이로만 구분", "Short vs. long run", "Differ only in supply elasticity ε and retail demand elasticity η"),
-         c("가계 부담", "원유가 상승분 × Sa만큼 흰 우유 소매가에 전가 (근사)", "Household burden", "Raw milk price rise × Sa passed into white milk retail price (approximation)")),
+         c("단기와 장기", "원유 공급탄력성 ε로만 구분 (η는 문헌 값이 하나라 같은 값)", "Short vs. long run", "Differ only in supply elasticity ε (one literature value for η, used in both)"),
+         c("가계 부담", "원유가 상승분 × Sa만큼 흰 우유 소매가에 전가 (근사)", "Household burden", "Raw milk price rise × Sa passed into white milk retail price (approximation)"),
+         c("지출 비중", "KOSIS 가계동향조사 '유제품 및 알' 비중 (2013년)", "Budget share", "KOSIS household survey, 'dairy and eggs' share (2013)")),
        points = list(
          c("가계 부담 계산에는 탄력성을 쓰지 않으므로 단기와 장기 결과가 같습니다.",
-           "Elasticities are not used for the household burden, so short- and long-run results are the same.")))
+           "Elasticities are not used for the household burden, so short- and long-run results are the same."),
+         c("우유만의 지출 비중이 통계에 없어 알을 포함한 비중을 썼습니다. 그래서 부담률은 실제보다 조금 크게 나올 수 있습니다.",
+           "No milk-only share is published, so the share includes eggs. The burden may therefore be slightly overstated.")))
 )
 
 # ---- 분석 개요 (방법론 > 분석 개요) ----------------------------------------
@@ -223,11 +270,17 @@ ABOUT_POINTS <- list(
 
 # ---- 방법론 페이지 출처 목록 -------------------------------------------
 SOURCES_TBL <- data.frame(
-  자료 = c("원유 생산량 (월, 연)", "원유수취가격 (전국, 월)", "흰 우유 소매가격",
-           "유제품 수입", "탄력성", "정책 규모와 예산"),
-  기관 = c("낙농진흥회 원유생산통계", "낙농진흥회 원유수취가격", "KAMIS, 한국소비자원 참가격",
-           "관세청 수출입무역통계", "KREI 연구보고서", "농림축산식품부, 낙농진흥회"),
-  상태 = c("확인 완료", "확인 완료", "확인 필요", "확인 필요", "확인 필요", "확인 필요"),
+  자료 = c("원유 생산량 (월, 연)", "원유수취가격 (전국, 월)", "원유 용도별 사용량 (2013)",
+           "원유 기본가격과 산식 (2011-2026)", "탄력성 ε, η", "가계 지출 비중 (2013)",
+           "유제품 수입 (2012-2015)", "시장 구조 (유통 경로, 낙농가 수, 저장)",
+           "흰 우유 소매가격", "정책 예산, 원유 구매 집중도"),
+  기관 = c("낙농진흥회 원유생산통계", "낙농진흥회 원유수취가격", "낙농진흥회 원유사용실적 (원자료 농림축산식품부)",
+           "KREI(2013) 유통체계 구축 연구, 농림축산식품부 보도자료, 팀 조사표",
+           "KREI: 지인배 외(2016), 안병일 외(2006), 전상곤 외(2017)", "KOSIS 가계동향조사 DT_1L9K106",
+           "관세청 (낙농진흥회 품목별 수출입)", "KREI 유통 구조 보고서, aT(2018), 축산물 HACCP 매뉴얼",
+           "KAMIS, 한국소비자원 참가격", "농림축산식품부, 공정거래위원회, KREI"),
+  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 완료",
+           "확인 완료", "확인 완료", "확인 필요", "확인 필요"),
   check.names = FALSE
 )
 
@@ -245,12 +298,12 @@ REALITY <- list(
                 status = "확인 필요")
 )
 REALITY_CAUSES <- list(
-  c("도입 전부터 있던 재고: 2013년 말 재고는 '도입 전에는 남는 원유가 없다'는 모형 가정과 다릅니다.",
-    "Stocks that existed before the scheme: end-2013 stocks conflict with the model's 'no surplus before the scheme' assumption."),
-  c("유제품 수입: FTA로 치즈와 분유 수입이 늘면 국산 원유 수요가 줄어듭니다.",
-    "Dairy imports: more cheese and powder imports under FTAs reduce demand for domestic raw milk."),
-  c("쿼터 초과 원유: 초과분은 낮은 가격에 정산되므로 모형이 공급 반응을 크게 잡을 수 있습니다.",
-    "Over-quota milk: it is settled at a lower price, so the model may overstate the supply response."),
+  c("분유 재고: 2014년 원유 과잉으로 분유 생산과 재고가 늘었습니다(aT, KREI). 모형은 '도입 전에는 남는 원유가 없다'고 가정합니다.",
+    "Powder stocks: the 2014 milk glut raised powder output and stocks (aT, KREI). The model assumes no surplus before the scheme."),
+  c("유제품 수입: 치즈 수입이 2013년 85.1천 톤에서 2014년 97.2천 톤으로 14% 늘었습니다(관세청). 수입이 늘면 국산 원유 수요가 줄어듭니다.",
+    "Dairy imports: cheese imports rose 14% from 85.1 kt in 2013 to 97.2 kt in 2014 (Customs). More imports reduce demand for domestic raw milk."),
+  c("쿼터 정산 방식: 2010년 말-2012년 말에는 구제역 뒤 증산을 위해 쿼터 초과분에도 정상 유대를 줬습니다. 정산 방식이 바뀌면 공급 반응도 달라집니다.",
+    "Quota settlement: from late 2010 to late 2012 over-quota milk received the normal price to rebuild output after foot-and-mouth disease. Changing settlement rules change the supply response."),
   c("유업체 마진: 소매가가 원유가 인상액보다 더 오르면 유통 단계의 시장지배력을 의심할 수 있습니다.",
     "Processor margins: if retail prices rise more than the raw milk increase, market power downstream is a candidate.")
 )
@@ -259,19 +312,20 @@ REALITY_CAUSES <- list(
 # docs/자료조사-기준과-역할분담.md의 17개 항목. 상태는 '앱에 값이 들어갔는지'를 뜻한다.
 # c(번호, 항목, 영어 항목, 담당, 영어 담당, 앱 위치, 영어 앱 위치, 상태)
 RESEARCH_ITEMS <- do.call(rbind, lapply(list(
-  c("1-1", "연동제 산출 공식 원문", "Price-linking formula (original text)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
-  c("1-2", "도입 배경과 결정 시점", "Background and decision timeline", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
-  c("1-3", "연도별 원유 기본가격과 인상폭", "Annual base price and increases", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 필요"),
-  c("1-4", "2023년 용도별 차등가격제", "2023 use-based differential pricing", "팀원 1", "Member 1", "가격 추이", "Price trend", "확인 필요"),
-  c("1-5", "쿼터제 (도입 연도, 총량, 초과분 정산 가격)", "Quota system (start, total, over-quota price)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
-  c("2-1", "2013년 유업체 원유 구매량", "2013 processor raw milk purchases", "팀원 2", "Member 2", "2013년 기준선", "2013 baseline", "확인 필요"),
-  c("2-5", "시장집중도 CR4, HHI와 판매자 구조", "Concentration CR4, HHI and seller structure", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
-  c("2-6", "유제품 수입량과 FTA 관세 철폐 일정", "Dairy imports and FTA tariff schedule", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
-  c("2-7", "원유 저장 기간과 교역 여부", "Raw milk storage and tradability", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
-  c("3-1", "원유 공급탄력성 ε (단기, 장기)", "Supply elasticity ε (short, long run)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
-  c("3-2", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
-  c("3-4", "대체탄력성 σ (조건부)", "Substitution elasticity σ (conditional)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
-  c("3-5", "소득 1분위와 5분위 우유 지출 비중", "Milk budget share, income quintiles 1 and 5", "팀원 3", "Member 3", "가계 파급", "Household impact", "확인 필요"),
+  # 2026-12-02 팀 조사 반영. 일부만 찾은 항목은 못 찾은 부분을 항목 이름 뒤에 적고 '확인 필요'로 둔다.
+  c("1-1", "연동제 산출 공식 원문", "Price-linking formula (original text)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 완료"),
+  c("1-2", "도입 배경과 결정 시점", "Background and decision timeline", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 완료"),
+  c("1-3", "연도별 원유 기본가격과 인상폭", "Annual base price and increases", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 완료"),
+  c("1-4", "2023년 용도별 차등가격제", "2023 use-based differential pricing", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 완료"),
+  c("1-5", "쿼터제 (도입 연도, 초과분 정산 확인 / 2013년 쿼터 총량 미확인)", "Quota system (start and over-quota price found / 2013 total not found)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
+  c("2-1", "2013년 유업체 원유 구매량 (용도별 사용량)", "2013 processor raw milk purchases (use by purpose)", "팀원 2", "Member 2", "2013년 기준선, 시장 구조", "2013 baseline, market structure", "확인 완료"),
+  c("2-5", "시장집중도 (낙농가 수 확인 / CR4, HHI 못 찾음)", "Concentration (farm count found / CR4, HHI not found)", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("2-6", "유제품 수입량과 FTA 관세 철폐 일정", "Dairy imports and FTA tariff schedule", "팀원 2", "Member 2", "2013년 기준선, 시장 구조", "2013 baseline, market structure", "확인 완료"),
+  c("2-7", "원유 저장 기간 확인 / 원유 자체 교역량 미확인", "Raw milk storage found / raw milk trade not found", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("3-1", "원유 공급탄력성 ε (단기, 장기)", "Supply elasticity ε (short, long run)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 완료"),
+  c("3-2", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 완료"),
+  c("3-4", "대체탄력성 σ (추정치 없음, 0.30 가정)", "Substitution elasticity σ (no estimate, 0.30 assumed)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "가정"),
+  c("3-5", "소득 1분위와 5분위 유제품·알 지출 비중", "Dairy & egg budget share, income quintiles 1 and 5", "팀원 3", "Member 3", "가계 파급", "Household impact", "확인 완료"),
   c("2-4", "흰 우유 소매가격", "White milk retail price", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
   c("3-3", "소매가 중 원유 몫 Sa", "Raw milk share of retail price Sa", "앱 개발자", "App developer", "탄력성과 가정", "Elasticities", "확인 필요"),
   c("2-2", "잉여 원유 재고 (연말 증가분)", "Surplus milk stocks (year-end increase)", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
