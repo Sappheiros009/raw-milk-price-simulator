@@ -58,7 +58,7 @@ ELAST_TBL_EN <- data.frame(
   Source = c("Derived demand formula Sa·η − Sb·σ (Muth)",
              "Short run: Ji, Kim and Seo (2016), KREI dairy restructuring study, Table 6-4 (2002-2015). Long run: Ahn, Lee and Song (2006), KREI, Table 1-4 medium-run estimate 0.7722 (1980-2003). Range spans the two values",
              "Jeon, Lee and Ha (2017), Journal of Rural Development 40(2), Table 3, fluid milk −0.491 (s.e. 0.196, 1995-2015). Range from 2014 and 2016 Korean studies",
-             "To be entered",
+             "KREI (2013) distribution study, Table 1-6: raw material 990 KRW ÷ consumer price 2,300 KRW = 43.0% (MAFRA 2012). 2013 farm-gate 1,082.60 ÷ retail 2,520 = 0.43. Range: 0.37 on the base price, 0.48 = raw milk share of the 2013 rise",
              "Team assumption: no Korean estimate (Jeon et al. 2017, p. 33, note 3)"),
   Level = c("Raw milk (farm-gate)", "Raw milk (farm-gate)", "Retail", "Raw milk / retail", "Processing"),
   check.names = FALSE
