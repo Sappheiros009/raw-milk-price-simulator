@@ -38,6 +38,11 @@ jobs:
             any::ggplot2
             any::shinylive
 
+      - name: Validate model and server outputs
+        run: |
+          Rscript tests/presentation.R
+          Rscript tests/shiny-smoke.R
+
       - name: Export app with shinylive
         run: Rscript -e 'shinylive::export(".", "_site")'
 
