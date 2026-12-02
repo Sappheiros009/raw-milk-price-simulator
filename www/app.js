@@ -195,38 +195,52 @@
   }
 
   /* ---- 2) 상단 메뉴 펼침 목록 ---- */
-  // 서브 페이지 열기: "sub_탭:값" (숨김 탭의 링크를 Bootstrap 탭으로 연다)
-  function openSubtab(sub) {
+  // 서브 항목은 한 페이지에 이어 붙인 구간(#sec-탭-값)이다. "sub_탭:값"을 받아 그 구간으로 스크롤한다.
+  var spyHold = 0, pendingSub = null;   // 누른 뒤 부드러운 스크롤 중에는 스크롤 위치 표시가 깜빡이지 않게 잠시 멈춘다
+  function secOf(sub) { var p = sub.split(':'); return document.getElementById('sec-' + p[0].replace(/^sub_/, '') + '-' + p[1]); }
+  function scrollMain() { return document.querySelector('.bslib-sidebar-layout > .main'); }
+  function setLnbActive(sub) {
+    var tab = sub.split(':')[0].replace(/^sub_/, '');
+    document.querySelectorAll('.lnb-item[data-tab="' + tab + '"]').forEach(function (it) {
+      var on = it.getAttribute('data-sub') === sub;
+      it.classList.toggle('active', on);
+      if (on) it.setAttribute('aria-current', 'location'); else it.removeAttribute('aria-current');
+    });
+  }
+  function openSubtab(sub, smooth) {
     if (!sub) return;
-    var parts = sub.split(':');
-    var a = document.querySelector('#' + parts[0] + ' a[data-value="' + parts[1] + '"]');
-    if (a && !a.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(a).show();
+    var el = secOf(sub); if (!el) return;
+    setLnbActive(sub);
+    spyHold = Date.now() + 900;
+    el.scrollIntoView({ behavior: smooth === false ? 'auto' : 'smooth', block: 'start' });
   }
   // 내용은 가운데 영역(.main) 안에서 스크롤되므로 그 영역과 창을 함께 맨 위로 올린다
   function toTop() {
-    var m = document.querySelector('.bslib-sidebar-layout > .main');
+    var m = scrollMain();
     if (m) m.scrollTo({ top: 0, behavior: 'smooth' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  // 왼쪽 메뉴의 현재 항목 표시를 실제 열린 서브 페이지와 맞춘다
+  // 스크롤 위치 표시: 상단 바 바로 아래 기준선을 지난 마지막 구간을 현재 항목으로
   function syncLnb() {
-    document.querySelectorAll('.nav-hidden.shiny-tab-input').forEach(function (ul) {
-      var act = ul.querySelector('a.active');
-      if (!act) return;
-      var key = ul.id + ':' + act.getAttribute('data-value');
-      document.querySelectorAll('.lnb-item[data-sub^="' + ul.id + ':"]').forEach(function (it) {
-        var on = it.getAttribute('data-sub') === key;
-        it.classList.toggle('active', on);
-        if (on) it.setAttribute('aria-current', 'page'); else it.removeAttribute('aria-current');
-      });
-    });
+    if (Date.now() < spyHold) return;
+    var pane = document.querySelector('.bslib-page-navbar .tab-content > .tab-pane.active') || document;
+    var secs = pane.querySelectorAll('.subpage-section'); if (!secs.length) return;
+    var line = 140, cur = secs[0], m = scrollMain();
+    secs.forEach(function (s) { if (s.getBoundingClientRect().top <= line) cur = s; });
+    if (m && m.scrollTop + m.clientHeight >= m.scrollHeight - 4) cur = secs[secs.length - 1];   // 맨 아래에 닿으면 마지막 구간
+    setLnbActive(cur.getAttribute('data-sub'));
   }
   function goTab(tab, target, sub) {
     var link = document.querySelector('.navbar a.nav-link[data-value="' + tab + '"]');
     if (!link) return;
-    openSubtab(sub);
-    if (!link.classList.contains('active')) bootstrap.Tab.getOrCreateInstance(link).show();
-    setTimeout(toTop, 30);
+    var go = function () {
+      if (sub) { openSubtab(sub, false); setTimeout(function () { openSubtab(sub, false); }, 700); }   // 위쪽 그래프가 그려지며 높이가 바뀌면 한 번 더 맞춘다
+      else toTop();
+    };
+    if (link.classList.contains('active')) { if (sub) openSubtab(sub); else toTop(); return; }
+    pendingSub = sub || null;
+    link.addEventListener('shown.bs.tab', function once() { link.removeEventListener('shown.bs.tab', once); setTimeout(function () { go(); pendingSub = null; }, 60); });
+    bootstrap.Tab.getOrCreateInstance(link).show();
   }
 
   function buildNavDrops() {
@@ -362,10 +376,24 @@
       if (!it) return;
       e.preventDefault();
       openSubtab(it.getAttribute('data-sub'));
-      syncLnb(); toTop();
     });
-    // 서브 페이지가 어떤 경로로 바뀌든(상단 메뉴, 서버, 설정 링크) 왼쪽 메뉴를 맞춘다
-    document.addEventListener('shown.bs.tab', function () { syncLnb(); setBodyTab(); });
+    // 스크롤하면 왼쪽 목록의 현재 항목이 따라 바뀐다
+    var m = scrollMain(), t;
+    var onScroll = function () { if (t) return; t = requestAnimationFrame(function () { t = null; syncLnb(); }); };
+    if (m) m.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // 상단 탭을 바꾸면 새 탭은 맨 위에서 시작한다 (모든 탭이 같은 스크롤 영역을 쓰므로 위치가 이어지지 않게).
+    // 특정 구간으로 가는 이동(goTab에 구간이 있을 때)은 그쪽에서 위치를 맞춘다.
+    document.addEventListener('shown.bs.tab', function (e) {
+      if (e.target && e.target.matches && e.target.matches('.navbar a.nav-link[data-value]') && !pendingSub) {
+        var mm = scrollMain(); if (mm) mm.scrollTop = 0; window.scrollTo(0, 0);
+      }
+      spyHold = 0; syncLnb(); setBodyTab();
+    });
+    // 서버가 보내는 이동 요청 (예: '산출 근거는 방법론에서 확인' 단추)
+    if (window.jQuery) jQuery(document).on('shiny:connected', function () {
+      Shiny.addCustomMessageHandler('goSection', function (sub) { goTab(sub.split(':')[0].replace(/^sub_/, ''), null, sub); });
+    });
   }
   // 현재 상단 탭을 body에 표시 (설정 단추를 시뮬레이션 탭에서만 보이게 하는 데 쓴다)
   function setBodyTab() {

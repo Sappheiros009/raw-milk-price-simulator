@@ -382,8 +382,11 @@ tab_page <- function(tab, ...) {
   div(class = "tab-shell",
       lnb(tab),
       div(class = "tab-main",
-          navset_hidden(id = paste0("sub_", tab),
-                        !!!lapply(names(pages), function(v) nav_panel_hidden(value = v, div(class = "subpage", pages[[v]])))),
+          # 서브 항목을 위에서 아래로 이어 붙인다: 스크롤하면 다음 항목이 자연스럽게 이어지고,
+          # 왼쪽 목록은 누르면 그 구간으로 이동하고 스크롤 위치에 따라 현재 항목을 표시한다 (www/app.js)
+          lapply(names(pages), function(v)
+            tags$section(id = paste0("sec-", tab, "-", v), class = "subpage subpage-section",
+                         `data-sub` = paste0("sub_", tab, ":", v), pages[[v]])),
           page_foot()))
 }
 
@@ -884,7 +887,7 @@ server <- function(input, output, session) {
         modalButton(tr("닫기", "Close"))),
       easyClose = TRUE))
   })
-  observeEvent(input$to_method, { nav_select("nav", "method"); nav_select("sub_method", "valid") })
+  observeEvent(input$to_method, { nav_select("nav", "method"); session$sendCustomMessage("goSection", "sub_method:valid") })
   # 설정 패널: 처음엔 접혀 있고 ≡ 단추로 연다. 설정을 쓰지 않는 탭으로 가면 닫는다
   observeEvent(input$nav, if (!input$nav %in% c("sim", "welfare")) toggle_sidebar("settings", open = FALSE), ignoreInit = TRUE)
 
@@ -942,7 +945,7 @@ server <- function(input, output, session) {
     updateSliderInput(session, "Pv", value = SURPLUS_DEFAULT$Pv)
     updateRadioButtons(session, "payer", selected = p$payer)
     nav_select("nav", "sim")
-    nav_select("sub_sim", "result")
+    session$sendCustomMessage("goSection", "sub_sim:result")
   }, once = TRUE)
 
   observeEvent(input$reset, {

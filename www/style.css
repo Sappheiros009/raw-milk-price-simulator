@@ -847,3 +847,38 @@ body, .navbar, .card, .sidebar, .site-foot, .lnb-item, .kpi-card { transition: b
    색을 뒤집어(흰 바탕 → 검정, 진한 선 → 밝은 선) 화면 혼합(screen)으로 검정을 지운다 */
 [data-theme="dark"] .art { filter: invert(1) grayscale(1) brightness(1.5) contrast(1.4); mix-blend-mode: screen; }
 [data-theme="dark"] .kpi-icon, [data-theme="dark"] .policy-icon { background: rgba(255, 255, 255, 0.06) !important; }
+
+/* =====================================================================
+   메뉴와 패널 다듬기 (2차)
+   ===================================================================== */
+/* 1) 상단 탭 아래 밑줄은 없앤다. 마우스를 올린 탭의 열 위쪽 줄만 남긴다 (키보드 포커스 테두리는 유지) */
+.navbar .nav-link[data-value]:not(:focus-visible) { box-shadow: none !important; }
+
+/* 2) 펼친 메뉴: 열이 있는 범위만 마우스를 인식하고, 벗어나면 바로 닫힌다 (열 때만 부드럽게) */
+.nav-mega { pointer-events: none; transition: none !important; }
+.nav-mega .mega-cols { pointer-events: none; width: max-content; }
+.nav-mega .mega-col { pointer-events: auto; }
+.navbar:has(.navbar-nav .nav-item.has-mega:hover) .nav-mega, .nav-mega:hover, .nav-mega:focus-within {
+  transition: opacity .15s ease, transform .15s ease !important; }
+
+/* 3, 4) 세 줄 단추는 열림과 닫힘 모두 같은 자리(오른쪽 위)에 둬 닫을 때 튀지 않게 하고, 오른쪽 스크롤바와 띄운다 */
+.bslib-page-navbar .bslib-sidebar-layout.sidebar-right > .collapse-toggle,
+.bslib-page-navbar .bslib-sidebar-layout.sidebar-right.sidebar-collapsed > .collapse-toggle {
+  left: auto !important; right: var(--sp-6) !important; }
+.bslib-sidebar-layout.sidebar-right .side-head { padding-left: 0; padding-right: 52px; }
+/* 닫을 때 패널 내용도 함께 흐려지며 사라진다 */
+.bslib-sidebar-layout > .sidebar > .sidebar-content { transition: opacity var(--t-3) var(--ease); }
+.bslib-sidebar-layout.sidebar-collapsed > .sidebar > .sidebar-content { opacity: 0; }
+
+/* 5) 왼쪽 목록의 선택 항목: 흰 카드 대신 왼쪽 초록 줄 + 초록 굵은 글자 */
+.lnb-item.active { background: transparent; color: var(--brand-800); font-weight: 700; box-shadow: inset 3px 0 0 var(--brand-600); }
+
+/* 6) 마우스를 올리면 부드럽게 커지고(가변 글꼴이라 굵기도 부드럽게) 초록색으로 */
+.lnb-item { transform-origin: left center;
+  transition: color var(--t-2) var(--ease), font-weight var(--t-2) var(--ease), transform var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease) !important; }
+.lnb-item:hover { background: transparent; color: var(--brand-800); font-weight: 600; transform: scale(1.04); }
+.lnb-item.active:hover { font-weight: 700; }
+
+/* 7) 서브 항목을 한 페이지에 이어 붙인다: 구간 사이에 여백과 가는 선을 둬 다음 항목으로 넘어간 것이 보이게 */
+.subpage-section + .subpage-section { margin-top: var(--sp-7); padding-top: var(--sp-6); border-top: 1px solid var(--line); }
+.subpage-section > .hero { margin-top: 0; }
