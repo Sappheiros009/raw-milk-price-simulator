@@ -21,7 +21,7 @@ source("R/research.R", local = TRUE, encoding = "UTF-8")
 BASE <- list(P0 = research_num("p0"), P_policy = research_num("p_policy"),
              Q0 = research_num("q0"), policy_default = round(research_num("p_policy")), year = 2013)
 BASELINE_IDS <- c("p0", "p_policy", "q0", "p_annual", "1-3", "2-1", "2-1-b", "imports_rme", "farms",
-                  "surplus_2013", "2-4-pre", "2-4-post", "pv")
+                  "surplus_2013", "2-4-pre", "2-4-post", "pv", "pv-2013")
 ELAST_IDS <- c("3-1", "3-2", "3-3", "3-4")
 ELAST_PRESET <- list(
   SR = list(eta_r = research_num("3-2"), eps_s = research_num("3-1")),
@@ -169,7 +169,7 @@ ASSUMPTION_GROUPS <- list(
        kv = list(
          c("가격", "낙농가 수취가격 = 유업체 구매가격 = Ps", "Price", "Farm price = processor price = Ps"),
          c("수량 쐐기", "남는 원유 Qs − Qd", "Quantity wedge", "Surplus Qs − Qd"),
-         c("남는 원유 처리", "매입 후 분유로 전환, 처분가치 Pv 회수 (기본 0원/L, 팀 가정)", "Surplus handling", "Bought and turned into powder, salvage value Pv (default 0 KRW/L, team assumption)"),
+         c("남는 원유 처리", "매입 후 분유로 전환, 처분가치 Pv 회수", "Surplus handling", "Bought and turned into powder, salvage value Pv"),
          c("비용 부담", "정부(기본, 강의 모형) 또는 유업체(쿼터 의무 매입)", "Who pays", "Government (default, lecture model) or processors (quota purchase)")),
        points = list(
          c("연동제 가격은 수요가 줄어도 내려가지 않으므로 가격하한(wedge)으로 모형화합니다.",
@@ -178,8 +178,8 @@ ASSUMPTION_GROUPS <- list(
            "Who pays changes only the distribution; the total welfare change is the same."),
          c("실제로는 유업체가 쿼터 물량을 사서 남는 원유를 분유로 쌓았으므로 실제 부담은 유업체 쪽에 가깝습니다. 기본값을 정부 매입으로 둔 것은 강의의 가격지지 모형과 비교하기 위해서이며, 사이드바에서 유업체 매입으로 바꿀 수 있습니다.",
            "In practice processors bought the quota milk and stored the surplus as powder, so the real burden sits closer to processors. The default is government purchase to match the lecture's price-support model; switch to processor purchase in the sidebar."),
-         c("처분가치 Pv는 강의 모형과 같게 0으로 둡니다. 실제로는 남는 원유가 분유로 팔렸으므로 기본값의 처리 비용 G와 사회 전체 손실은 상한에 가깝습니다. Pv를 올리면 두 값이 함께 줄어듭니다.",
-           "Salvage value Pv is 0 as in the lecture model. In practice surplus milk was sold as powder, so the default handling cost G and total loss are close to an upper bound. Raising Pv lowers both."))),
+         c("처분가치 Pv의 기본값은 2013년 쿼터 초과 원유 정산가(국제가격 기준)가 확인되면 그 값이고, 확인 전에는 강의 모형과 같은 0입니다. 실제로는 남는 원유가 분유로 팔렸으므로 0일 때의 처리 비용 G와 사회 전체 손실은 상한에 가깝습니다.",
+           "The default salvage value Pv is the 2013 over-quota settlement price (world-price based) once verified, and 0 as in the lecture model until then. In practice surplus milk was sold as powder, so with 0 the handling cost G and total loss are close to an upper bound."))),
   list(title = c("기간과 가계", "Horizon and households"),
        kv = list(
          c("단기와 장기", "원유 공급탄력성 ε로만 구분 (η는 문헌 값이 하나라 같은 값)", "Short vs. long run", "Differ only in supply elasticity ε (one literature value for η, used in both)"),
@@ -240,7 +240,7 @@ VALIDATION_CASE <- list(
 )
 
 # ---- 잉여 원유 처리 설정 ---------------------------------------------
-SURPLUS_DEFAULT <- list(Pv = research_num("pv"), payer = "gov")   # Pv: research.csv의 팀 가정 (강의 모형과 같은 0)
+SURPLUS_DEFAULT <- list(Pv = pv_default(), payer = "gov")   # Pv: 확인된 2013년 초과 원유 정산가, 없으면 팀 가정 0
 PAYER_CHOICES <- c("정부 매입" = "gov", "유업체 매입" = "proc")
 
 

@@ -303,7 +303,7 @@ CONTROLS_UI <- tagList(
                                       choiceNames = list(L("정부 매입", "Government"), L("유업체 매입", "Processors")),
                                       choiceValues = c("gov", "proc"), selected = SURPLUS_DEFAULT$payer)),
       param("Pv", "잉여 원유 처분가치 Pv (원/L)", "Salvage value of surplus Pv (KRW/L)", 0, 900, SURPLUS_DEFAULT$Pv, 10,
-            major = seq(0, 900, 300), minor = seq(100, 800, 100), d = 0, note = L("기본 0 = 강의 모형. 실제 처분가치는 이보다 큽니다", "Default 0 = lecture model. The real salvage value is higher"))
+            major = seq(0, 900, 300), minor = seq(100, 800, 100), d = 0, note = L("0 = 회수 가치 없음 (강의 모형, 비용 상한)", "0 = no salvage (lecture model, upper bound on cost)"))
     )
   ),
   div(class = "side-actions",

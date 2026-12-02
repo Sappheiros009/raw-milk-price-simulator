@@ -55,6 +55,12 @@ market_observations <- function() {
 }
 
 
+# 처분가치 Pv 기본값: 2013년 쿼터 초과 원유 정산가가 '확인 완료'이면 그 값, 아니면 팀 가정(강의 모형의 0)
+pv_default <- function() {
+  pv <- research_num("pv-2013", verified_only = TRUE)
+  if (is.finite(pv)) pv else research_num("pv")
+}
+
 sa_default <- function() {
   sa <- research_num("3-3", verified_only = TRUE)
   if (is.finite(sa)) return(sa)
