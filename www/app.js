@@ -379,7 +379,18 @@
     if (tools && bar) { bar.appendChild(tools); tools.classList.add('placed'); }
   }
 
+  // 3) 스크롤을 내리면 상단 바에 scrolled 표시 (50% 투명, style.css)
+  function bindBarScroll() {
+    var bar = document.querySelector('.bslib-page-navbar > .navbar');
+    var m = document.querySelector('.bslib-sidebar-layout > .main');
+    if (!bar || !m) return;
+    var on = function () { bar.classList.toggle('scrolled', m.scrollTop > 4 || window.scrollY > 4); };
+    m.addEventListener('scroll', on, { passive: true }); window.addEventListener('scroll', on, { passive: true });
+    document.addEventListener('shown.bs.tab', function () { setTimeout(on, 50); });
+    on();
+  }
   document.addEventListener('DOMContentLoaded', function () {
+    bindBarScroll();
     placeTools();
     addTabChevrons();
     initTheme();
