@@ -33,10 +33,10 @@ BASELINE_TBL_EN <- data.frame(
            "Raw milk production Q*", "Ref.: annual average farm-gate price",
            "Processor raw milk purchases (fluid and manufacturing)", "Surplus raw milk (converted to powder)",
            "Ref.: retail price of white milk"),
-  Value = c("980.29", "1,082.60", "2,093.1", "1,022.92", "To be entered", "To be entered", "2,400"),
+  Value = c("980.29", "1,082.60", "2,093.1", "1,022.92", "To be entered", "To be entered", "To be entered"),
   Unit = c("KRW/L", "KRW/L", "kt", "KRW/L", "kt", "kt", "KRW/L"),
   Source = c("KDC farm-gate price", "KDC farm-gate price", "KDC raw milk production", "KDC farm-gate price",
-             "KDC", "KDC", "KAMIS"),
+             "KDC", "KDC", "KAMIS, Korea Consumer Agency price portal"),
   check.names = FALSE
 )
 
@@ -49,10 +49,10 @@ ELAST_TBL_EN <- data.frame(
 )
 
 SOURCES_TBL_EN <- data.frame(
-  Data = c("Raw milk production (monthly, annual)", "Farm-gate price (national, monthly)", "Milk production cost",
+  Data = c("Raw milk production (monthly, annual)", "Farm-gate price (national, monthly)",
            "Retail price of white milk", "Dairy imports", "Elasticities", "Policy scale and budget"),
   Institution = c("Korea Dairy Committee raw milk production", "Korea Dairy Committee farm-gate price",
-                  "KOSIS livestock production cost survey", "KAMIS", "Korea Customs Service trade statistics",
+                  "KAMIS, Korea Consumer Agency price portal", "Korea Customs Service trade statistics",
                   "KREI research reports", "MAFRA, Korea Dairy Committee"),
   check.names = FALSE
 )

@@ -17,7 +17,6 @@ BASE <- list(
   P_policy       = 1082.60,   # 도입 후 원유수취가격 (원/L)         [확인 완료]
   Q0             = 2093.073,  # 2013년 원유생산량 (천 톤)           [확인 완료]
   policy_default = 1083,      # 슬라이더 기본값 (도입 후 평균 반올림)
-  Pr0            = 2400,      # 참고: 흰 우유 소매가격 (원/L)       [임시 값]
   year           = 2013
 )
 
@@ -27,12 +26,13 @@ BASELINE_TBL <- data.frame(
            "원유 생산량 Q*", "참고: 연평균 원유수취가격",
            "유업체 원유 구매량 (음용유용과 가공유용)", "잉여 원유 (분유 전환량)",
            "참고: 흰 우유 소매가격"),
-  값   = c("980.29", "1,082.60", "2,093.1", "1,022.92", "미입력", "미입력", "2,400"),
+  값   = c("980.29", "1,082.60", "2,093.1", "1,022.92", "미입력", "미입력", "미입력"),
   단위 = c("원/L", "원/L", "천 톤", "원/L", "천 톤", "천 톤", "원/L"),
   연도 = rep("2013", 7),
   출처 = c("낙농진흥회 원유수취가격", "낙농진흥회 원유수취가격", "낙농진흥회 원유생산통계",
-           "낙농진흥회 원유수취가격", "낙농진흥회", "낙농진흥회", "KAMIS"),
-  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "임시 값", "임시 값", "임시 값"),
+           "낙농진흥회 원유수취가격", "낙농진흥회", "낙농진흥회", "KAMIS, 한국소비자원 참가격"),
+  # 숫자가 아직 없는 칸은 '임시 값'이 아니라 '확인 필요'로 둔다 (임시 값 = 숫자는 있으나 출처 확인 전)
+  상태 = c("확인 완료", "확인 완료", "확인 완료", "확인 완료", "확인 필요", "확인 필요", "확인 필요"),
   check.names = FALSE
 )
 
@@ -59,8 +59,7 @@ ELAST_TBL <- data.frame(
 # ---- 가계 영향 (소득계층별, 파급 효과) -----------------------------------
 HOUSEHOLD <- data.frame(
   group        = c("소득 1분위", "소득 5분위"),
-  budget_share = c(0.010, 0.004),      # 우유 지출 비중 (2013)       [임시 값]
-  monthly_exp  = c(1200000, 5000000)   # 월 소비지출 (원, 2013)       [임시 값]
+  budget_share = c(0.010, 0.004)       # 우유 지출 비중 (2013)       [임시 값]
 )
 
 # ---- 정책 설명 (Part 1) ---------------------------------------------
@@ -126,7 +125,7 @@ STRUCTURE_TBL <- data.frame(
            "유제품 FTA 관세 철폐 일정을 확인해야 합니다.",
            "냉장 2~3일 (장기 저장은 분유로 전환해야 가능)",
            "구매 측 과점 여부를 CR4로 점검해야 합니다."),
-  상태 = c("확인 필요", "확인 필요", "임시 값", "확인 필요", "확인 필요", "확인 필요", "임시 값"),
+  상태 = c("확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요"),
   check.names = FALSE
 )
 
@@ -224,13 +223,60 @@ ABOUT_POINTS <- list(
 
 # ---- 방법론 페이지 출처 목록 -------------------------------------------
 SOURCES_TBL <- data.frame(
-  자료 = c("원유 생산량 (월, 연)", "원유수취가격 (전국, 월)", "우유 생산비", "흰 우유 소매가격",
+  자료 = c("원유 생산량 (월, 연)", "원유수취가격 (전국, 월)", "흰 우유 소매가격",
            "유제품 수입", "탄력성", "정책 규모와 예산"),
-  기관 = c("낙농진흥회 원유생산통계", "낙농진흥회 원유수취가격", "KOSIS 축산물생산비조사", "KAMIS",
+  기관 = c("낙농진흥회 원유생산통계", "낙농진흥회 원유수취가격", "KAMIS, 한국소비자원 참가격",
            "관세청 수출입무역통계", "KREI 연구보고서", "농림축산식품부, 낙농진흥회"),
-  상태 = c("확인 완료", "확인 완료", "확인 필요", "확인 필요", "확인 필요", "확인 필요", "확인 필요"),
+  상태 = c("확인 완료", "확인 완료", "확인 필요", "확인 필요", "확인 필요", "확인 필요"),
   check.names = FALSE
 )
+
+# ---- 실제 시장 대조 (후생 결과 > 실제 시장 대조) --------------------------------
+# 모형 결과와 비교할 실제 관측값. 원유 생산량은 TREND(확인 완료)에서 계산한다.
+# 값이 NA면 화면에 '미입력'으로 표시한다. 보도 수치는 원자료로 확인한 뒤에만 넣는다.
+REALITY <- list(
+  stock  = list(value = NA_real_, unit = "천 톤", id = "2-2",
+                source = c("낙농진흥회 우유 재고량 (연말, 원유 환산) 2013-2014년 증가분",
+                           "KDC milk stocks (year-end, raw milk equivalent), 2013-2014 increase"),
+                status = "확인 필요"),
+  retail = list(value = NA_real_, unit = "%", id = "2-4",
+                source = c("KAMIS 또는 한국소비자원 참가격 (흰 우유 1L, 2013년 인상 전후)",
+                           "KAMIS or Korea Consumer Agency price portal (white milk 1 L, before and after the 2013 rise)"),
+                status = "확인 필요")
+)
+REALITY_CAUSES <- list(
+  c("도입 전부터 있던 재고: 2013년 말 재고는 '도입 전에는 남는 원유가 없다'는 모형 가정과 다릅니다.",
+    "Stocks that existed before the scheme: end-2013 stocks conflict with the model's 'no surplus before the scheme' assumption."),
+  c("유제품 수입: FTA로 치즈와 분유 수입이 늘면 국산 원유 수요가 줄어듭니다.",
+    "Dairy imports: more cheese and powder imports under FTAs reduce demand for domestic raw milk."),
+  c("쿼터 초과 원유: 초과분은 낮은 가격에 정산되므로 모형이 공급 반응을 크게 잡을 수 있습니다.",
+    "Over-quota milk: it is settled at a lower price, so the model may overstate the supply response."),
+  c("유업체 마진: 소매가가 원유가 인상액보다 더 오르면 유통 단계의 시장지배력을 의심할 수 있습니다.",
+    "Processor margins: if retail prices rise more than the raw milk increase, market power downstream is a candidate.")
+)
+
+# ---- 조사 항목 현황 (방법론 > 자료 출처) ---------------------------------------
+# docs/자료조사-기준과-역할분담.md의 17개 항목. 상태는 '앱에 값이 들어갔는지'를 뜻한다.
+# c(번호, 항목, 영어 항목, 담당, 영어 담당, 앱 위치, 영어 앱 위치, 상태)
+RESEARCH_ITEMS <- do.call(rbind, lapply(list(
+  c("1-1", "연동제 산출 공식 원문", "Price-linking formula (original text)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
+  c("1-2", "도입 배경과 결정 시점", "Background and decision timeline", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
+  c("1-3", "연도별 원유 기본가격과 인상폭", "Annual base price and increases", "팀원 1", "Member 1", "정책 개요, 가격 추이", "Policy overview, price trend", "확인 필요"),
+  c("1-4", "2023년 용도별 차등가격제", "2023 use-based differential pricing", "팀원 1", "Member 1", "가격 추이", "Price trend", "확인 필요"),
+  c("1-5", "쿼터제 (도입 연도, 총량, 초과분 정산 가격)", "Quota system (start, total, over-quota price)", "팀원 1", "Member 1", "정책 개요", "Policy overview", "확인 필요"),
+  c("2-1", "2013년 유업체 원유 구매량", "2013 processor raw milk purchases", "팀원 2", "Member 2", "2013년 기준선", "2013 baseline", "확인 필요"),
+  c("2-5", "시장집중도 CR4, HHI와 판매자 구조", "Concentration CR4, HHI and seller structure", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("2-6", "유제품 수입량과 FTA 관세 철폐 일정", "Dairy imports and FTA tariff schedule", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("2-7", "원유 저장 기간과 교역 여부", "Raw milk storage and tradability", "팀원 2", "Member 2", "시장 구조", "Market structure", "확인 필요"),
+  c("3-1", "원유 공급탄력성 ε (단기, 장기)", "Supply elasticity ε (short, long run)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
+  c("3-2", "흰 우유 소매 수요탄력성 η", "Retail white milk demand elasticity η", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
+  c("3-4", "대체탄력성 σ (조건부)", "Substitution elasticity σ (conditional)", "팀원 3", "Member 3", "탄력성과 가정", "Elasticities", "확인 필요"),
+  c("3-5", "소득 1분위와 5분위 우유 지출 비중", "Milk budget share, income quintiles 1 and 5", "팀원 3", "Member 3", "가계 파급", "Household impact", "확인 필요"),
+  c("2-4", "흰 우유 소매가격", "White milk retail price", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
+  c("3-3", "소매가 중 원유 몫 Sa", "Raw milk share of retail price Sa", "앱 개발자", "App developer", "탄력성과 가정", "Elasticities", "확인 필요"),
+  c("2-2", "잉여 원유 재고 (연말 증가분)", "Surplus milk stocks (year-end increase)", "앱 개발자", "App developer", "실제 시장 대조", "Reality check", "확인 필요"),
+  c("1-6", "잉여 처리 비용 부담 주체", "Who pays for surplus handling", "앱 개발자", "App developer", "이해관계자별 후생", "Welfare by stakeholder", "확인 필요")
+), function(x) data.frame(id = x[1], ko = x[2], en = x[3], who = x[4], who_en = x[5], where = x[6], where_en = x[7], 상태 = x[8])))
 
 # ---- 모형 검증 예제 (방법론 페이지) ------------------------------------
 # 강의 L11 Supply Policy 6쪽 "Support price with government purchases"의 면적 공식:

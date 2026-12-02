@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1C4536"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M25 12h14"/>
-    <path d="M26.5 12v7.5c0 1.2-.5 2.3-1.4 3C22.6 24.6 21 27.6 21 31v18a4.5 4.5 0 0 0 4.5 4.5h13A4.5 4.5 0 0 0 43 49V31c0-3.4-1.6-6.4-4.1-8.5-.9-.7-1.4-1.8-1.4-3V12"/>
+  <!-- Raw milk simulator 앱 아이콘: 그라데이션 둥근 사각 + 우유통 + 오르는 가격선 (app.R BRAND_GLYPHS$A와 같은 그림) -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#63C095"/>
+      <stop offset="0.52" stop-color="#2E7D5B"/>
+      <stop offset="1" stop-color="#1C4536"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <g transform="translate(8 8) scale(2)" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 3.5h8"/>
+    <path d="M9 3.5V6c0 .6-.3 1.1-.8 1.5C6.9 8.6 6 10 6 11.6V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7.4c0-1.6-.9-3-2.2-4.1-.5-.4-.8-.9-.8-1.5V3.5"/>
+    <path d="M8.8 17.4l2.3-2.5 1.9 1.6 2.6-3.1"/>
+    <path d="M14.1 13.4h1.6V15"/>
   </g>
-  <path d="M21.8 36h20.4v13a4.5 4.5 0 0 1-4.5 4.5H26.3a4.5 4.5 0 0 1-4.5-4.5z" fill="#CBE5D7"/>
 </svg>
