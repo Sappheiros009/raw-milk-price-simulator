@@ -414,7 +414,9 @@ sim_ui <- tab_page("sim",
           div(class = "card-lead", uiOutput("sd_title", inline = TRUE)),
           plotOutput("sd_plot", height = 460),
           more(kv_list(list(
-                 c("A", "유업체 → 낙농가 이전 (ΔCS = −A)", "A", "Transfer from processors to farms (ΔCS = −A)"),
+                 c("A", "유업체 → 낙농가 이전 (ΔCS = −A). 직사각형과 점선으로 표시한 오른쪽 삼각형 b를 합친 사다리꼴입니다", "A", "Transfer from processors to farms (ΔCS = −A). The trapezoid made of the rectangle and the dashed right-hand triangle b"),
+                 c("b (A와 D가 겹치는 삼각형)", "유업체가 잃는 몫이면서 사중손실. ΔCS, ΔPS, G에 각각 들어가 ΔW에는 −b로 한 번만 남습니다", "b (overlap of A and D)", "Lost by processors and also deadweight loss. It enters ΔCS, ΔPS and G, so it counts once (−b) in ΔW"),
+                 c("공급탄력성과 ΔCS", "유업체 손실은 가격과 수요곡선(Qd)만으로 정해져 ε를 바꿔도 변하지 않습니다. ε는 생산량, 남는 원유, G, 사중손실을 바꿉니다", "Supply elasticity and ΔCS", "Processors' loss depends only on the price and the demand curve (Qd), so it does not change with ε; ε changes output, surplus, G and deadweight loss"),
                  c("B", "잉여 매입비 중 낙농가에게 가는 몫 (ΔPS = A + B)", "B", "Part of the surplus purchase cost that goes to farms (ΔPS = A + B)"),
                  c("D", "사중손실, 누구에게도 가지 않는 몫 (G = B + D)", "D", "Deadweight loss, gained by no one (G = B + D)"),
                  c("기준선", "2013년 낙농진흥회 자료 (P* 980.29원/L, Q* 2,093천 톤)", "Baseline", "Korea Dairy Committee 2013 (P* 980.29 KRW/L, Q* 2,093 kt)"))),
@@ -426,8 +428,8 @@ sim_ui <- tab_page("sim",
           div(class = "whatif-pick",
               selectInput("metric", NULL, choices = setNames(METRIC_IDS, METRIC_NAMES$ko), selected = "dW", width = "320px")),
           plotOutput("whatif_plot", height = 380),
-          more(p(L("점이 현재 설정입니다. 왼쪽 그래프는 탄력성을, 오른쪽 그래프는 가격을 현재 값에 고정했습니다. 두 그래프의 세로축은 같습니다.",
-                   "The dot is the current setting. The left panel holds elasticities at their current values; the right panel holds the price. Both share the same vertical axis."))))),
+          more(p(L("점이 현재 설정입니다. 왼쪽 그래프는 탄력성을, 오른쪽 그래프는 가격을 현재 값에 고정했습니다. 두 그래프의 세로축은 같습니다. 구매자잉여 변화 ΔCS는 가격과 수요곡선만으로 정해지므로 공급탄력성 그래프에서는 수평선입니다.",
+                   "The dot is the current setting. The left panel holds elasticities at their current values; the right panel holds the price. Both share the same vertical axis. Buyer surplus change ΔCS depends only on the price and the demand curve, so it is flat against supply elasticity."))))),
   elast = tagList(
     page_head("탄력성과 가정", "Elasticities and assumptions", cond = "cond_elast"),
     xcard(L("사용 중인 탄력성", "Elasticities in use"),
@@ -785,7 +787,12 @@ plot_sd <- function(r, lg, dk = FALSE) {
              label = paste0(tr2(lg, "도입 전 P* ", "Pre-scheme P* "), num(r$P0, 2)),
              hjust = 0, vjust = 1.25, size = TXT, family = PLOT_FONT, linewidth = 0, fill = COL$bg, color = COL$muted)
   if (r$binding) {
+    # A(사다리꼴)의 오른쪽 삼각형(강의 L11의 b)은 A와 D에 함께 속한다. D를 나중에 칠해 A가 직사각형처럼 보이므로,
+    # b를 A 색으로 맨 위에 다시 칠하고 점선 테두리와 'b' 표시로 겹치는 부분임을 보여 준다
+    tri_b <- data.frame(x = c(r$Qd, r$Q0, r$Qd), y = c(r$Ps, r$P0, r$P0))
     p <- p +
+      geom_polygon(data = tri_b, aes(x, y), fill = CONCEPT$proc$light, color = CONCEPT$dwl$ink,
+                   linetype = "dashed", linewidth = 0.4) +
       geom_hline(yintercept = r$Ps, linetype = "dashed", color = COL$brand800, linewidth = 0.6) +
       annotate("label", x = xlim[1] + 0.01 * diff(xlim), y = r$Ps,
                label = paste0(tr2(lg, "연동제 가격 Ps ", "Linked price Ps "), num(r$Ps)),
@@ -794,9 +801,9 @@ plot_sd <- function(r, lg, dk = FALSE) {
       geom_point(aes(x = c(r$Qd, r$Qs), y = c(r$Ps, r$Ps)), size = 2.6, color = COL$ink)
     if (r$stock > 0.02 * r$Q0) {
       lab <- data.frame(
-        x = c(xlim[1] + 0.06 * diff(xlim), (r$Qd + r$Qs + r$Q0) / 3, (r$Qd + r$Q0) / 2),
-        y = c((r$P0 + r$Ps) / 2, (2 * r$Ps + r$P0) / 3, (ylim[1] + r$P0) / 2),
-        t = c("A", "B", "D"))
+        x = c(xlim[1] + 0.06 * diff(xlim), (r$Qd + r$Qs + r$Q0) / 3, (r$Qd + r$Q0) / 2, (2 * r$Qd + r$Q0) / 3),
+        y = c((r$P0 + r$Ps) / 2, (2 * r$Ps + r$P0) / 3, (ylim[1] + r$P0) / 2, (r$Ps + 2 * r$P0) / 3),
+        t = c("A", "B", "D", "b"))
       p <- p + geom_text(data = lab, aes(x, y, label = t), family = PLOT_FONT, fontface = "bold", size = 4, color = COL$ink)
     }
   }
