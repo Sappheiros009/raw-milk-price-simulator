@@ -414,8 +414,8 @@ sim_ui <- tab_page("sim",
           div(class = "card-lead", uiOutput("sd_title", inline = TRUE)),
           plotOutput("sd_plot", height = 460),
           more(kv_list(list(
-                 c("A", "유업체 → 낙농가 이전 (ΔCS = −A). 직사각형과 점선으로 표시한 오른쪽 삼각형 b를 합친 사다리꼴입니다", "A", "Transfer from processors to farms (ΔCS = −A). The trapezoid made of the rectangle and the dashed right-hand triangle b"),
-                 c("b (A와 D가 겹치는 삼각형)", "유업체가 잃는 몫이면서 사중손실. ΔCS, ΔPS, G에 각각 들어가 ΔW에는 −b로 한 번만 남습니다", "b (overlap of A and D)", "Lost by processors and also deadweight loss. It enters ΔCS, ΔPS and G, so it counts once (−b) in ΔW"),
+                 c("A", "유업체 → 낙농가 이전 (ΔCS = −A). 직사각형과 노란 빗금을 친 오른쪽 삼각형 b를 합친 사다리꼴입니다", "A", "Transfer from processors to farms (ΔCS = −A). The trapezoid made of the rectangle and the hatched right-hand triangle b"),
+                 c("b (A와 D가 겹치는 삼각형)", "빨간 바탕(A)에 노란 빗금(D). 유업체가 잃는 몫이면서 사중손실. ΔCS, ΔPS, G에 각각 들어가 ΔW에는 −b로 한 번만 남습니다", "b (overlap of A and D)", "Red base (A) with yellow hatching (D). Lost by processors and also deadweight loss. It enters ΔCS, ΔPS and G, so it counts once (−b) in ΔW"),
                  c("공급탄력성과 ΔCS", "유업체 손실은 가격과 수요곡선(Qd)만으로 정해져 ε를 바꿔도 변하지 않습니다. ε는 생산량, 남는 원유, G, 사중손실을 바꿉니다", "Supply elasticity and ΔCS", "Processors' loss depends only on the price and the demand curve (Qd), so it does not change with ε; ε changes output, surplus, G and deadweight loss"),
                  c("B", "잉여 매입비 중 낙농가에게 가는 몫 (ΔPS = A + B)", "B", "Part of the surplus purchase cost that goes to farms (ΔPS = A + B)"),
                  c("D", "사중손실, 누구에게도 가지 않는 몫 (G = B + D)", "D", "Deadweight loss, gained by no one (G = B + D)"),
@@ -788,11 +788,17 @@ plot_sd <- function(r, lg, dk = FALSE) {
              hjust = 0, vjust = 1.25, size = TXT, family = PLOT_FONT, linewidth = 0, fill = COL$bg, color = COL$muted)
   if (r$binding) {
     # A(사다리꼴)의 오른쪽 삼각형(강의 L11의 b)은 A와 D에 함께 속한다. D를 나중에 칠해 A가 직사각형처럼 보이므로,
-    # b를 A 색으로 맨 위에 다시 칠하고 점선 테두리와 'b' 표시로 겹치는 부분임을 보여 준다
+    # b를 A 색 바탕 + D 색 빗금 + 빨간 점선 테두리로 맨 위에 다시 그려 겹치는 부분임을 보여 준다
     tri_b <- data.frame(x = c(r$Qd, r$Q0, r$Qd), y = c(r$Ps, r$P0, r$P0))
+    # 빗금: 삼각형을 정규화 좌표(u, v ≥ 0, u + v ≤ 1)로 보고 u − v = c 선분을 잘라 그린다 (A 바탕 + D 색 빗금 = A이면서 D)
+    hc <- seq(-0.8, 0.8, by = 0.2)
+    hu0 <- pmax(hc, 0); hu1 <- (1 + hc) / 2
+    hatch <- data.frame(x = r$Qd + hu0 * (r$Q0 - r$Qd), xend = r$Qd + hu1 * (r$Q0 - r$Qd),
+                        y = r$P0 + (hu0 - hc) * (r$Ps - r$P0), yend = r$P0 + (hu1 - hc) * (r$Ps - r$P0))
     p <- p +
-      geom_polygon(data = tri_b, aes(x, y), fill = CONCEPT$proc$light, color = CONCEPT$dwl$ink,
-                   linetype = "dashed", linewidth = 0.4) +
+      geom_polygon(data = tri_b, aes(x, y), fill = CONCEPT$proc$light, color = NA) +
+      geom_segment(data = hatch, aes(x = x, y = y, xend = xend, yend = yend), color = CONCEPT$dwl$line, linewidth = 0.55) +
+      geom_polygon(data = tri_b, aes(x, y), fill = NA, color = CONCEPT$proc$line, linetype = "dashed", linewidth = 0.45) +
       geom_hline(yintercept = r$Ps, linetype = "dashed", color = COL$brand800, linewidth = 0.6) +
       annotate("label", x = xlim[1] + 0.01 * diff(xlim), y = r$Ps,
                label = paste0(tr2(lg, "연동제 가격 Ps ", "Linked price Ps "), num(r$Ps)),
