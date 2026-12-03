@@ -50,7 +50,7 @@ POLICY_INFO <- list(
   list(bs = "gear", title = c("작동 방식 (2013년 산식)", "How it works (2013 formula)"),
        kv = list(
          c("산식", "원유기본가격 = 기준원가 + 변동원가", "Formula", "Base price = base cost + variable cost"),
-         c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from 834 KRW/L)"),
+         c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 기준원가 745원, 변동원가 89원, 합계 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from a base cost of 745 and a variable cost of 89, 834 KRW/L in total)"),
          c("변동원가", "전년 변동원가 + 전년 변동원가 × 전년 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost + last year's variable cost × last year's CPI inflation (all items)"),
          c("적용 시점", "매년 8월 1일", "Applied", "1 August every year"),
          c("매입 물량", "농가별 쿼터 물량 (유업체 의무 매입)", "Volume bought", "Each farm's quota volume (processors must buy it)"))),
