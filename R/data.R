@@ -50,8 +50,8 @@ POLICY_INFO <- list(
   list(bs = "gear", title = c("작동 방식 (2013년 산식)", "How it works (2013 formula)"),
        kv = list(
          c("산식", "원유기본가격 = 기준원가 + 변동원가", "Formula", "Base price = base cost + variable cost"),
-         c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from 834 KRW/L)"),
-         c("변동원가", "전년 변동원가 × 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost × CPI inflation (all items)"),
+         c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 기준원가 745원, 변동원가 89원, 합계 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from a base cost of 745 and a variable cost of 89, 834 KRW/L in total)"),
+         c("변동원가", "전년 변동원가 + 전년 변동원가 × 전년 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost + last year's variable cost × last year's CPI inflation (all items)"),
          c("적용 시점", "매년 8월 1일", "Applied", "1 August every year"),
          c("매입 물량", "농가별 쿼터 물량 (유업체 의무 매입)", "Volume bought", "Each farm's quota volume (processors must buy it)"))),
   list(bs = "bank", title = c("운영 주체", "Who runs it"),
@@ -67,8 +67,8 @@ POLICY_INFO <- list(
          c("2013년 산식 대입값", "생산비 +99원/L, 소비자물가 +2.2%", "2013 inputs", "Production cost +99 KRW/L, CPI +2.2%"),
          c("농가 수취가격", "7월 965.10원 → 8월 1,061.55원/L (+96.45원)", "Farm-gate price", "Jul 965.10 → Aug 1,061.55 KRW/L (+96.45)"),
          c("원유 사용량", "2,093.1천 톤 (2013년, 음용유용 1,587.2천 톤)", "Raw milk used", "2,093.1 kt (2013; 1,587.2 kt for drinking milk)"),
-         c("쿼터 총량", "221만 톤 (2010년, 구제역 전 기준)", "Total quota", "2.21 Mt (2010, before foot-and-mouth disease)"),
-         c("정부 재정", "원유값은 유업체가 지급. 수급조절 자금과 가공원료유 지원 금액은 확인 필요", "Public budget", "Processors pay for the milk. Amounts of supply-control funds and manufacturing-milk support to verify"))),
+         c("쿼터 총량", "231.7만 톤 (2013년 농가 보유 쿼터, 2012년 버퍼 쿼터 7만 톤 포함)", "Total quota", "2.317 Mt (farm quota in 2013, incl. a 70 kt buffer quota added in 2012)"),
+         c("정부 재정", "원유값은 유업체가 지급. 2013년 결산 원유수급조절 30억 원 + 가공원료유 지원 65억 원 = 95억 원", "Public budget", "Processors pay for the milk. 2013 outturn: supply control 3.0 bn + manufacturing-milk support 6.5 bn = 9.5 bn KRW"))),
   list(bs = "clock-history", title = c("제도 변화", "How it has changed"),
        kv = list(
          c("2002년", "잉여원유차등가격제(쿼터제) 도입", "2002", "Surplus milk differential pricing (quota) introduced"),
@@ -81,8 +81,8 @@ POLICY_INFO <- list(
        points = list(
          c("수요가 줄거나 생산비가 내려도 <b>가격이 잘 내려가지 않습니다</b>. 2015년에는 생산비가 14원 내렸지만 규정이 없어 동결됐습니다.",
            "Even when demand or costs fall, <b>the price rarely falls</b>. In 2015 costs fell by 14 KRW but the price was frozen for lack of a rule."),
-         c("<u>2002년</u> 쿼터제로 유업체는 쿼터 물량을 의무적으로 사고, 초과분은 낮은 값(정상가의 70% 또는 국제가격)에 정산했습니다.",
-           "Under the <u>2002</u> quota system processors must buy quota milk, and over-quota milk was settled at a lower price (70% of normal or the world price)."),
+         c("<u>2002년</u> 쿼터제로 유업체는 쿼터 물량을 의무적으로 사고, 초과분은 낮은 값(정상가의 70% 또는 국제가격)에 정산했습니다. <u>2014년 4월</u>부터는 초과분을 리터당 <u>100원</u>으로 정산했습니다.",
+           "Under the <u>2002</u> quota system processors must buy quota milk, and over-quota milk was settled at a lower price (70% of normal or the world price). From <u>April 2014</u> over-quota milk was settled at <u>100 KRW/L</u>."),
          c("그래서 이 앱은 연동제를 <b>가격하한</b>으로 모형화합니다.",
            "This app therefore models the scheme as a <b>price floor</b>.")))
 )
@@ -99,7 +99,7 @@ VALUE_CHAIN <- data.frame(
   scope = c("policy", "policy", "market", "spill")
 )
 
-STRUCTURE_IDS <- c("market_level", "channel", "sellers", "use_2013", "2-5", "imports_2013", "2-6", "fta", "2-7", "competition")
+STRUCTURE_IDS <- c("market_level", "channel", "sellers", "use_2013", "2-5", "retail_channel", "retail_cr3", "imports_2013", "2-6", "fta", "2-7", "competition")
 
 # ---- 시장 추이 (Part 1 차트) : 낙농진흥회, 확인 완료 ------------------------
 TREND <- data.frame(
@@ -146,8 +146,8 @@ ASSUMPTION_GROUPS <- list(
          c("곡선 형태", "기준점 근방에서 선형", "Curves", "Linear near the base point"),
          c("수량 환산", "원유 1톤 ≈ 1,000L", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L")),
        points = list(
-         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 원유 자체의 교역량은 확인하지 못했습니다.",
-           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. Trade in raw milk itself was not verified."),
+         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 2013년 밀크와 크림(HS 0401) 수입은 12.1천 톤, 수출은 5.0천 톤으로 국내 생산의 1% 미만입니다.",
+           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. In 2013 imports of milk and cream (HS 0401) were 12.1 kt and exports 5.0 kt, under 1% of domestic output."),
          c("다만 치즈와 분유 수입은 늘고 있어(치즈 2013년 85.1천 톤 → 2015년 111.5천 톤) 가공용 원유 수요를 줄이는 압력은 모형 밖에 있습니다.",
            "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."))),
   list(title = c("기준연도와 가격", "Base year and prices"),
@@ -166,10 +166,13 @@ ASSUMPTION_GROUPS <- list(
          c("가격", "낙농가 수취가격 = 유업체 구매가격 = Ps", "Price", "Farm price = processor price = Ps"),
          c("수량 쐐기", "남는 원유 Qs − Qd", "Quantity wedge", "Surplus Qs − Qd"),
          c("남는 원유 처리", "매입 후 분유로 전환, 처분가치 Pv 회수", "Surplus handling", "Bought and turned into powder, salvage value Pv"),
-         c("비용 부담", "정부(기본, 강의 모형) 또는 유업체(쿼터 의무 매입)", "Who pays", "Government (default, lecture model) or processors (quota purchase)")),
+         c("비용 부담", "정부(기본, 강의 모형) 또는 유업체(쿼터 의무 매입)", "Who pays", "Government (default, lecture model) or processors (quota purchase)"),
+         c("ΔCS의 주체", "원유 구매자인 유업체의 잉여 변화. 흰 우유를 사는 가계(최종 소비자)의 부담은 '가계 파급'에서 따로 계산", "Whose surplus ΔCS is", "Processors, the raw milk buyers. The burden on households buying white milk (final consumers) is computed separately under 'Household impact'")),
        points = list(
          c("연동제 가격은 수요가 줄어도 내려가지 않으므로 가격하한(wedge)으로 모형화합니다.",
            "The linked price does not fall when demand falls, so it is modelled as a price floor (wedge)."),
+         c("시장 구조도 곡선을 옮기는 이동(shifter)보다 쐐기(wedge)에 맞습니다. 원유 교역은 국내 생산의 1% 미만인 폐쇄 시장이라 수입이 가격을 맞추지 못하고(원유 자체 무역), 유업체는 쿼터 물량을 정해진 가격에 의무로 사며(쿼터제), 원유는 48시간 안에 처리해야 해 남는 양은 분유로 돌려야 합니다(저장성). 그래서 정책은 곡선을 옮기지 않고 가격을 P* 위에 고정해 생산량과 구매량 사이에 간격을 만듭니다.",
+           "The market structure also fits a wedge better than a shifter. Raw milk trade is under 1% of output, so imports cannot pull the price back (trade in raw milk); processors must buy quota milk at the set price (quota system); and raw milk must be processed within 48 hours, so surplus has to become powder (storability). The policy therefore fixes the price above P* rather than moving a curve, opening a gap between output and purchases."),
          c("비용을 누가 내는지는 분배만 바꾸고, 사회 전체 후생 변화는 같습니다.",
            "Who pays changes only the distribution; the total welfare change is the same."))),
   list(title = c("기간과 가계", "Horizon and households"),
@@ -206,10 +209,12 @@ REALITY_CAUSES <- list(
     "Powder stocks: year-end stocks in raw milk equivalent rose from 92.7 kt (2013) to 232.6 kt (2014) (KDC). Cheaper feed and mild weather also raised output (KREI 2014)."),
   c("유제품 수입: 치즈 수입이 2013년 85.1천 톤에서 2014년 97.2천 톤으로 14% 늘었습니다(관세청). 수입이 늘면 국산 원유 수요가 줄어듭니다.",
     "Dairy imports: cheese imports rose 14% from 85.1 kt in 2013 to 97.2 kt in 2014 (Customs). More imports reduce demand for domestic raw milk."),
-  c("쿼터 정산 방식: 2010년 말-2012년 말에는 구제역 뒤 증산을 위해 쿼터 초과분에도 정상 유대를 줬습니다. 정산 방식이 바뀌면 공급 반응도 달라집니다.",
-    "Quota settlement: from late 2010 to late 2012 over-quota milk received the normal price to rebuild output after foot-and-mouth disease. Changing settlement rules change the supply response."),
-  c("유업체·유통 마진: 2013년 서울우유 1L는 220원 올랐지만 그중 원유분은 106원이었습니다. 실제 소매가 상승률이 Sa × 원유가 상승률보다 크면 가공과 유통 단계의 마진이 더해졌다는 뜻입니다.",
-    "Processor and retail margins: Seoul Milk 1 L rose 220 KRW in 2013, of which raw milk was 106 KRW. A retail rise above Sa × the raw milk rise means processing and retail margins were added.")
+  c("쿼터 정산 방식: 2010년 말-2012년 말에는 구제역 뒤 증산을 위해 쿼터 초과분에도 정상 유대를 줬습니다. 정산 방식이 바뀌면 공급 반응도 달라집니다. 2014년 4월부터는 초과분을 리터당 100원으로 정산했고, 12월부터는 정상가 지급 물량을 기준원유량의 96.53%로 줄였습니다(KREI 2016).",
+    "Quota settlement: from late 2010 to late 2012 over-quota milk received the normal price to rebuild output after foot-and-mouth disease. Changing settlement rules change the supply response. From April 2014 over-quota milk was settled at 100 KRW/L, and from December the normal price was paid on only 96.53% of the reference volume (KREI 2016)."),
+  c("유업체·유통 마진: 2013년 서울우유 1L는 220원 올랐지만 그중 원유분은 106원이었습니다. 모형은 소매가 상승률을 Sa × 원유가 상승률(약 +4.5%)로 보지만 실제는 +9.1~9.6%로 두 배 가까이 올랐습니다. KREI(2016)는 원유 기본가격이 1% 오르면 소비자가격이 1.04% 오른다고 추정했고(1998-2016년), 유통업체의 정률 마진 관행(KIPA 2017)과 유가공(CR4 69.2-79.6%)·대형마트(CR3 65.6-68.3%)의 과점이 이 차이를 설명합니다.",
+    "Processor and retail margins: Seoul Milk 1 L rose 220 KRW in 2013, of which raw milk was 106 KRW. The model puts the retail rise at Sa × the raw milk rise (about +4.5%), but the actual rise was +9.1-9.6%, nearly double. KREI (2016) estimates that a 1% rise in the base price raises the consumer price by 1.04% (1998-2016); percentage retail mark-ups (KIPA 2017) and oligopoly in processing (CR4 69.2-79.6%) and large marts (CR3 65.6-68.3%) explain the gap."),
+  c("잉여 처리 비용: 기본 설정(정부 매입, 처분가치 0원)의 단기 처리 비용 G는 약 1,382억 원으로 2013년 실제 정부 예산(결산 95억 원)보다 훨씬 큽니다. 실제로는 유업체와 가공조합이 남는 원유를 분유로 만들어 자체 재고로 떠안았고, 분유를 팔아 회수하는 가치(2015년 국제가격 기준 355원/L)가 있었으며, 2014년 4월부터 초과분을 리터당 100원으로 정산했기 때문입니다(KREI 2016). 설정에서 부담 주체를 유업체, 처분가치 Pv를 350원/L로 바꾸면 비교할 수 있습니다.",
+    "Surplus handling cost: under the default (government purchase, zero salvage value) the short-run cost G is about 138.2 bn KRW, far above the actual 2013 budget (9.5 bn outturn). In practice processors and co-ops turned surplus milk into powder held in their own stocks, the powder had a salvage value (355 KRW/L at 2015 world prices), and from April 2014 over-quota milk was settled at 100 KRW/L (KREI 2016). Set the payer to processors and Pv to 350 KRW/L to compare.")
 )
 
 # ---- 모형 검증 예제 (방법론 페이지) ------------------------------------
