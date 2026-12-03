@@ -406,8 +406,8 @@ sim_ui <- tab_page("sim",
         div(class = "prose", uiOutput("story"))),
     xcard(L("원유 시장 결과", "Raw milk market outcome"), aside = L("기준 = 2013년 도입 전", "Base = 2013 pre-scheme"),
           div(class = "tbl-wrap", tableOutput("market_tbl")),
-          more(p(L("괄호는 기준 대비 변화율입니다. 흰 우유 소매가 변화율은 원유가 변화율의 Sa만큼 전가된다고 보고 계산한 근사값입니다.",
-                   "Brackets show % change from base. The white milk retail change approximates Sa times the raw milk price change."))))),
+          more(p(L("괄호는 기준 대비 변화율입니다. 유업체 실질 구매가격은 유업체가 남는 원유까지 사는 경우 그 순비용을 구매량으로 나눠 원유가격에 더한 값이고, 정부가 사면 낙농가 수취가격과 같습니다. 흰 우유 소매가격은 인상 전 서울우유 1L 대형마트 가격 2,300원에 원유가 변화율의 Sa만큼 전가된다고 보고 계산한 근사값입니다.",
+                   "Brackets show % change from base. The processors' effective purchase price adds the net cost of buying surplus milk, spread over their purchases, to the raw milk price; when the government buys it equals the farm price. The white milk retail price applies Sa times the raw milk price change to the pre-change Seoul Milk 1 L large-mart price of 2,300 KRW (an approximation)."))))),
   sd = tagList(
     page_head("수요와 공급", "Supply and demand", cond = "cond_sd"),
     xcard(L("수요와 공급, 후생 면적", "Supply, demand and welfare areas"), aside = L("단위: 원/L, 천 톤", "Units: KRW/L, kt"), full_screen = TRUE,
@@ -555,8 +555,12 @@ method_ui <- tab_page("method",
               h3(L("3. 연동제 가격 = 가격하한", "3. Linked price = price floor")),
               eqn("P<sub>s</sub> &gt; P* &nbsp;⇒&nbsp; ", as.character(L("잉여", "Surplus")),
                   " = Q<sup>s</sup>(P<sub>s</sub>) − Q<sup>d</sup>(P<sub>s</sub>)"),
+              p(class = "help", L("곡선을 옮기는 이동(shifter)이 아니라 가격을 고정하는 쐐기(wedge)로 둔 근거는 '가정 › 가격하한과 비용'에 있습니다.",
+                                  "Why a wedge (fixed price) rather than a shifter (moved curve) is explained under 'Assumptions › Price floor and costs'.")),
               h3(L("4. 후생 (수급 그래프의 면적 A, B, D)", "4. Welfare (areas A, B, D in the supply-demand chart)")),
               eqn("ΔCS = −A = −(P<sub>s</sub> − P*) · (Q* + Q<sup>d</sup>) / 2"),
+              p(class = "help", L("ΔCS는 원유 구매자인 유업체의 잉여 변화입니다. 흰 우유를 사는 가계(최종 소비자)의 부담은 5번 가계 파급에서 따로 계산합니다.",
+                                  "ΔCS is the surplus change of processors, the buyers of raw milk. The burden on households buying white milk (final consumers) is computed separately in section 5.")),
               eqn("ΔPS = A + B = (P<sub>s</sub> − P*) · (Q* + Q<sup>s</sup>) / 2"),
               eqn("G = (P<sub>s</sub> − P<sub>v</sub>) · (Q<sup>s</sup> − Q<sup>d</sup>) = B + D"),
               eqn("ΔW = ΔCS + ΔPS − G = −D"),
@@ -891,10 +895,20 @@ server <- function(input, output, session) {
   # 설정 패널: 처음엔 접혀 있고 ≡ 단추로 연다. 설정을 쓰지 않는 탭으로 가면 닫는다
   observeEvent(input$nav, if (!input$nav %in% c("sim", "welfare")) toggle_sidebar("settings", open = FALSE), ignoreInit = TRUE)
 
+  # 시나리오를 고르면 가격, 기간, 탄력성을 한 번에 바꾼다. 바뀔 입력은 새 값이 도착할 때까지 얼려 두어
+  # '새 가격 + 이전 탄력성' 같은 중간 결과가 화면에 잠깐 보이지 않게 한다
   observeEvent(input$scenario, {
     s <- SCENARIOS[SCENARIOS$id == input$scenario, ]
-    if (!is.na(s$price)) updateSliderInput(session, "policy_price", value = s$price)
-    if (!is.na(s$run))   updateRadioButtons(session, "run", selected = s$run)
+    set_now <- function(id, value, update) {
+      if (!isTRUE(all.equal(input[[id]], value))) { freezeReactiveValue(input, id); update() }
+    }
+    if (!is.na(s$price)) set_now("policy_price", s$price, function() updateSliderInput(session, "policy_price", value = s$price))
+    if (!is.na(s$run)) {
+      e <- ELAST_PRESET[[s$run]]
+      set_now("run", s$run, function() updateRadioButtons(session, "run", selected = s$run))
+      set_now("eta_r", e$eta_r, function() updateSliderInput(session, "eta_r", value = e$eta_r))
+      set_now("eps_s", e$eps_s, function() updateSliderInput(session, "eps_s", value = e$eps_s))
+    }
   }, ignoreInit = TRUE)
   observeEvent(input$policy_price, {
     s <- SCENARIOS[SCENARIOS$id == input$scenario, ]
@@ -1129,14 +1143,19 @@ server <- function(input, output, session) {
 
   output$market_tbl <- renderTable({
     r <- res()
-    base  <- c(r$P0, r$Q0, r$Q0, 0)
-    after <- c(r$Ps, r$Qs, r$Qd, r$stock)
+    # 생산자 가격(낙농가 수취가격), 원유 구매자 가격(유업체 실질 구매가격), 최종 소비자 가격(흰 우유 소매가격)
+    # 소매가격: 인상 전 서울우유 1L 대형마트 가격(2-4-pre)에 Sa × 원유가 변화율을 적용한 근사값
+    retail0 <- research_num("2-4-pre")
+    base  <- c(r$P0, r$P0, r$Q0, r$Q0, 0, retail0)
+    after <- c(r$Ps, r$P_proc_eff, r$Qs, r$Qd, r$stock, retail0 * (1 + r$retail_pct / 100))
     chg   <- after - base
     rate  <- ifelse(base > 0, paste0(" (", sgn(chg / ifelse(base > 0, base, NA_real_) * 100, 1), "%)"), "")
     df <- data.frame(
-      a = tr(c("원유가격 (원/L)", "낙농가 생산량 (천 톤)", "유업체 구매량 (천 톤)", "남는 원유 (천 톤)", "흰 우유 소매가 변화율 (모형)"),
-             c("Raw milk price (KRW/L)", "Farm output (kt)", "Processor purchases (kt)", "Surplus milk (kt)", "White milk retail price change (model)")),
-      b = c(num(base), "–"), c = c(num(after), "–"), d = c(paste0(sgn(chg), rate), paste0(sgn(r$retail_pct, 1), "%")))
+      a = tr(c("낙농가 수취가격 (원/L)", "유업체 실질 구매가격 (원/L)", "낙농가 생산량 (천 톤)", "유업체 구매량 (천 톤)",
+               "남는 원유 (천 톤)", "흰 우유 소매가격 (원/L, 모형)"),
+             c("Farm price (KRW/L)", "Processors' effective purchase price (KRW/L)", "Farm output (kt)", "Processor purchases (kt)",
+               "Surplus milk (kt)", "White milk retail price (KRW/L, model)")),
+      b = num(base), c = num(after), d = paste0(sgn(chg), rate))
     names(df) <- tr(c("항목", "기준", "현재", "변화"), c("Item", "Base", "Current", "Change"))
     df
   }, hover = TRUE, width = "100%", align = "lrrr")
