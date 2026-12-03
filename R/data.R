@@ -51,7 +51,7 @@ POLICY_INFO <- list(
        kv = list(
          c("산식", "원유기본가격 = 기준원가 + 변동원가", "Formula", "Base price = base cost + variable cost"),
          c("기준원가", "전년 기준원가 + 통계청 우유생산비 증감액 (첫해 834원/L에서 시작)", "Base cost", "Last year's base cost + change in Statistics Korea milk production cost (starting from 834 KRW/L)"),
-         c("변동원가", "전년 변동원가 × 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost × CPI inflation (all items)"),
+         c("변동원가", "전년 변동원가 + 전년 변동원가 × 전년 소비자물가 상승률 (총지수)", "Variable cost", "Last year's variable cost + last year's variable cost × last year's CPI inflation (all items)"),
          c("적용 시점", "매년 8월 1일", "Applied", "1 August every year"),
          c("매입 물량", "농가별 쿼터 물량 (유업체 의무 매입)", "Volume bought", "Each farm's quota volume (processors must buy it)"))),
   list(bs = "bank", title = c("운영 주체", "Who runs it"),
@@ -146,8 +146,8 @@ ASSUMPTION_GROUPS <- list(
          c("곡선 형태", "기준점 근방에서 선형", "Curves", "Linear near the base point"),
          c("수량 환산", "원유 1톤 ≈ 1,000L", "Unit conversion", "1 tonne of raw milk ≈ 1,000 L")),
        points = list(
-         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 원유 자체의 교역량은 확인하지 못했습니다.",
-           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. Trade in raw milk itself was not verified."),
+         c("원유는 냉장해도 48시간 안에 처리해야 할 만큼 쉽게 상하므로 원유 시장은 폐쇄 시장으로 봅니다. 2013년 밀크와 크림(HS 0401) 수입은 12.1천 톤, 수출은 5.0천 톤으로 국내 생산의 1% 미만입니다.",
+           "Raw milk must be processed within about 48 hours even when chilled, so the raw milk market is treated as closed. In 2013 imports of milk and cream (HS 0401) were 12.1 kt and exports 5.0 kt, under 1% of domestic output."),
          c("다만 치즈와 분유 수입은 늘고 있어(치즈 2013년 85.1천 톤 → 2015년 111.5천 톤) 가공용 원유 수요를 줄이는 압력은 모형 밖에 있습니다.",
            "Cheese and powder imports are rising (cheese 85.1 kt in 2013 → 111.5 kt in 2015), so pressure on manufacturing milk demand lies outside the model."))),
   list(title = c("기준연도와 가격", "Base year and prices"),
