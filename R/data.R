@@ -190,7 +190,7 @@ ASSUMPTION_GROUPS <- list(
 # ---- 분석 개요 (방법론 > 분석 개요) ----------------------------------------
 ABOUT_KV <- list(
   c("과목", "식품가격분석론 (LESE412)", "Course", "Food Price Analysis (LESE412)"),
-  c("팀", "Group 4", "Team", "Group 4"),
+  c("팀", "Group 5", "Team", "Group 5"),
   c("팀원", "정진욱, 최재령, 이수현, 배현민", "Members", "JINUK JUNG, JAERYEONG CHOI, SUHYEON LEE, HYEONMIN BAE"),
   c("사용자", "농림축산식품부 낙농 정책 담당 분석가", "User", "Dairy policy analyst, Ministry of Agriculture"),
   c("분석 시장", "농가 출하 단계의 원유 시장 (원/L, 천 톤)", "Market", "Farm-gate raw milk market (KRW/L, kt)"),
